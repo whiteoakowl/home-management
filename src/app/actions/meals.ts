@@ -162,3 +162,36 @@ export async function setMealWeekStart(fd: FormData) {
   });
   revalidatePath("/meals", "layout");
 }
+
+/**
+ * Drag and drop on the meal plan: move a meal to another day and/or meal
+ * (breakfast, lunch, dinner, snack). If that spot already has a meal, the two
+ * swap places. Both meals must be in the same plan and changeable by the viewer.
+ */
+export async function moveMeal(input: { id: string; date: string; slot: string }): Promise<{ ok: boolean; message?: string }> {
+  try {
+    const viewer = await getViewer();
+    const id = String(input?.id ?? "");
+    const date = String(input?.date ?? "");
+    const slot = String(input?.slot ?? "") as Slot;
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !SLOTS.includes(slot)) return { ok: false, message: "That spot isn't on the plan." };
+    const [e] = await db.select().from(mealPlanEntries).where(and(eq(mealPlanEntries.id, id), eq(mealPlanEntries.familyId, viewer.family.id)));
+    if (!e) return { ok: false, message: "That meal is gone. Refresh the page." };
+    assertChange(viewer, "meals", e);
+    if (e.date === date && e.slot === slot) return { ok: true };
+    const there = await db
+      .select()
+      .from(mealPlanEntries)
+      .where(and(eq(mealPlanEntries.familyId, viewer.family.id), planIn(e.ownerMemberId), eq(mealPlanEntries.date, date), eq(mealPlanEntries.slot, slot)));
+    for (const t of there) assertChange(viewer, "meals", t);
+    await db.transaction(async (tx) => {
+      await tx.update(mealPlanEntries).set({ date, slot }).where(eq(mealPlanEntries.id, e.id));
+      // Swap: whatever was in the target spot goes where the dragged meal came from.
+      for (const t of there) await tx.update(mealPlanEntries).set({ date: e.date, slot: e.slot }).where(eq(mealPlanEntries.id, t.id));
+    });
+    revalidateMeals();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, message: err instanceof AuthorizationError ? err.message : "That didn't save. Check your connection and try again." };
+  }
+}

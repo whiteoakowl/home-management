@@ -292,6 +292,7 @@ export const EVERYDAY: HelpArticle[] = [
     openIn: { label: "Open Meal Plans", href: "/meals" },
     steps: ["Open **Family Meal Plans**.", "On a day, add a meal: choose **Breakfast**, **Lunch**, **Dinner** or **Snack**.", "Pick a **Recipe** (and **Servings**), or write **Something else** like \"Leftovers\" or \"Pizza night\".", "Select **Add to plan**.", "Use **Copy last week** to reuse last week's meals."],
     sections: [
+      { heading: "Move a meal", body: "Drag a meal to another day, or from lunch to dinner. On a phone, drag it by the ⋮⋮ handle on its left. Drop it on another meal and the two swap places." },
       { heading: "Print", body: "Select **Print meal plan** or **Save as PDF**. You can choose which day the week starts on." },
       { heading: "Allergies", body: "Allergies and food restrictions saved in Medical are flagged when planning meals." },
     ],
