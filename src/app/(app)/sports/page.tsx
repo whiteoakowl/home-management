@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { and, asc, desc, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or } from "drizzle-orm";
 import { ChevronRight, MapPin, Trophy } from "lucide-react";
 import { db } from "@/db";
 import { sportGames, sportPractices, sportTeams } from "@/db/schema";
@@ -13,7 +13,8 @@ import { getViewer } from "@/lib/dal";
 import { classDates, fmtTime, WEEKDAYS } from "@/lib/dance";
 import { addDays, formatShortDate, startOfWeek, todayIn } from "@/lib/dates";
 import { memberOptions } from "@/lib/queries";
-import { outcomeOf, record, sportDef } from "@/lib/sports";
+import { gameTitle, outcomeOf, record, sportDef } from "@/lib/sports";
+import { GameWhenLines } from "@/components/sports/when";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Sports" };
@@ -40,8 +41,8 @@ export default async function SportsPage({ searchParams }: PageProps<"/sports">)
   const [practices, upcoming, recent, allPlayed] = ids.length
     ? await Promise.all([
         db.select().from(sportPractices).where(inArray(sportPractices.teamId, ids)),
-        db.select().from(sportGames).where(and(inArray(sportGames.teamId, ids), gte(sportGames.date, today))).orderBy(asc(sportGames.date), asc(sportGames.startTime)).limit(12),
-        db.select().from(sportGames).where(and(inArray(sportGames.teamId, ids), lt(sportGames.date, today))).orderBy(desc(sportGames.date)).limit(8),
+        db.select().from(sportGames).where(and(inArray(sportGames.teamId, ids), or(gte(sportGames.date, today), gte(sportGames.endDate, today)))).orderBy(asc(sportGames.date), asc(sportGames.startTime)).limit(12),
+        db.select().from(sportGames).where(and(inArray(sportGames.teamId, ids), lt(sportGames.date, today), or(isNull(sportGames.endDate), lt(sportGames.endDate, today)))).orderBy(desc(sportGames.date)).limit(8),
         db.select({ teamId: sportGames.teamId, ourScore: sportGames.ourScore, theirScore: sportGames.theirScore, outcome: sportGames.outcome }).from(sportGames).where(inArray(sportGames.teamId, ids)),
       ])
     : [[], [], [], []];
@@ -61,7 +62,10 @@ export default async function SportsPage({ searchParams }: PageProps<"/sports">)
     if (!t.active) continue;
     for (const d of classDates({ memberId: t.memberId, weekday: p.weekday, startsOn: p.startsOn, endsOn: p.endsOn }, week, weekEnd, [])) push(d, { time: p.startTime, title: `${t.name} practice`, teamId: t.id, where: p.location, game: false });
   }
-  for (const g of upcoming) if (g.date <= weekEnd) push(g.date, { time: g.arriveTime ?? g.startTime ?? "00:00", title: g.opponent ? `vs ${g.opponent}` : teamOf(g.teamId).name, teamId: g.teamId, where: g.location, game: true });
+  // Games, plus every day of a multi-day event that falls in this week.
+  for (const g of upcoming)
+    for (let d = g.date; d <= (g.endDate ?? g.date) && d <= weekEnd; d = addDays(d, 1))
+      if (d >= week) push(d, { time: (d === g.date ? (g.arriveTime ?? g.startTime) : g.startTime) ?? "00:00", title: gameTitle(g, teamOf(g.teamId).name), teamId: g.teamId, where: g.location, game: true });
 
   const action = canUse ? <TeamModal athletes={athletesForForms} /> : undefined;
 
@@ -102,7 +106,9 @@ export default async function SportsPage({ searchParams }: PageProps<"/sports">)
                               {m && <Avatar name={m.displayName} color={m.color} size="xs" />}
                               <span className="w-16 shrink-0 text-sm text-muted tabular-nums">{it.time !== "00:00" ? fmtTime(it.time) : ""}</span>
                               <span className="min-w-0 flex-1 leading-snug">
-                                {sportDef(t.sport).emoji} {it.title}
+                                <span className="block truncate">
+                                  {sportDef(t.sport).emoji} {it.title}
+                                </span>
                                 {it.where && <span className="block text-xs font-normal text-muted">{it.where}</span>}
                               </span>
                             </Link>
@@ -127,17 +133,13 @@ export default async function SportsPage({ searchParams }: PageProps<"/sports">)
                         <Link href={`/sports/${t.id}`} className="flex items-center gap-3 rounded-2xl border border-line p-3 hover:bg-sunken">
                           {m && <Avatar name={m.displayName} color={m.color} size="sm" />}
                           <span className="min-w-0 flex-1">
-                            <span className="block font-semibold">
-                              {sportDef(t.sport).emoji} {g.opponent ? `${g.homeAway === "away" ? "@" : "vs"} ${g.opponent}` : t.name}
+                            <span className="block truncate font-semibold" title={gameTitle(g, t.name)}>
+                              {sportDef(t.sport).emoji} {gameTitle(g, t.name)}
                             </span>
-                            <span className="block text-sm text-muted">
-                              {formatShortDate(g.date)}
-                              {g.arriveTime ? ` · arrive ${fmtTime(g.arriveTime)}` : ""}
-                              {g.startTime ? ` · ${fmtTime(g.startTime)}` : ""} · {t.name}
-                            </span>
+                            <GameWhenLines g={g} className="text-sm" />
                             {g.location && (
                               <span className="flex items-center gap-1 text-xs text-muted">
-                                <MapPin className="size-3" aria-hidden /> {g.location}
+                                <MapPin className="size-3 shrink-0" aria-hidden /> <span className="min-w-0 truncate">{[g.location, t.name].join(" · ")}</span>
                               </span>
                             )}
                           </span>

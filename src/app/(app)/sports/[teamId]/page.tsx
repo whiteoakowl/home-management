@@ -7,19 +7,20 @@ import { db } from "@/db";
 import { sportGames, sportPractices, sportStatLines, sportTeams } from "@/db/schema";
 import { deleteGame, deletePractice, deleteTeam } from "@/app/actions/sports";
 import { ActionButton, DeleteButton } from "@/components/forms/inline";
-import { GameModal, PracticeModal, StatsModal, TeamModal } from "@/components/sports/forms";
+import { GameWhenLines } from "@/components/sports/when";
+import { EventModal, GameModal, PracticeModal, StatsModal, TeamModal } from "@/components/sports/forms";
 import { Card, CardHeader } from "@/components/ui/card";
 import { Avatar, Badge, PageHeader } from "@/components/ui/display";
 import { getViewer } from "@/lib/dal";
 import { fmtTime, WEEKDAYS } from "@/lib/dance";
 import { formatShortDate, todayIn } from "@/lib/dates";
 import { memberOptions } from "@/lib/queries";
-import { battingAverage, formatTime, outcomeOf, record, seasonLine, sportDef, teamStats, type StatDef } from "@/lib/sports";
+import { battingAverage, formatTime, gameTitle, isEventKind, outcomeOf, record, seasonLine, sportDef, teamStats, type StatDef } from "@/lib/sports";
 
 export const metadata: Metadata = { title: "Team" };
 
 const OUTCOME = { win: { label: "Win", tone: "olive" }, loss: { label: "Loss", tone: "wine" }, tie: { label: "Tie", tone: "mist" } } as const;
-const KIND: Record<string, string> = { game: "Game", tournament: "Tournament", meet: "Meet", scrimmage: "Scrimmage", tryout: "Tryout", other: "Event" };
+const KIND: Record<string, string> = { game: "Game", tournament: "Tournament", meet: "Meet", scrimmage: "Scrimmage", tryout: "Tryout", camp: "Camp", showcase: "Showcase", other: "Event" };
 
 const show = (d: StatDef, v: number | null | undefined) => (v == null ? "—" : d.kind === "time" ? formatTime(v) : String(Math.round(v * 100) / 100));
 
@@ -44,8 +45,8 @@ export default async function TeamPage({ params }: PageProps<"/sports/[teamId]">
 
   const def = sportDef(team.sport);
   const defs = teamStats(team.sport, team.customStats);
-  const upcoming = games.filter((g) => g.date >= today);
-  const played = games.filter((g) => g.date < today).reverse();
+  const upcoming = games.filter((g) => (g.endDate ?? g.date) >= today);
+  const played = games.filter((g) => (g.endDate ?? g.date) < today).reverse();
   const rec = record(games);
   const season = seasonLine(defs, lines.map((l) => l.stats));
   const avg = team.sport === "baseball" ? battingAverage(lines.map((l) => l.stats)) : null;
@@ -75,26 +76,22 @@ export default async function TeamPage({ params }: PageProps<"/sports/[teamId]">
       <li key={g.id} className="rounded-2xl border border-line p-3">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">
-              {g.opponent ? `${g.homeAway === "away" ? "@" : "vs"} ${g.opponent}` : KIND[g.kind]}{" "}
-              {o && <Badge tone={OUTCOME[o].tone}>{OUTCOME[o].label}</Badge>}{" "}
+            <p className="flex min-w-0 items-center gap-2">
+              <span className="min-w-0 truncate font-semibold" title={gameTitle(g, KIND[g.kind] ?? "Event")}>
+                {gameTitle(g, KIND[g.kind] ?? "Event")}
+              </span>
+              {o && <Badge tone={OUTCOME[o].tone}>{OUTCOME[o].label}</Badge>}
               {g.ourScore != null && g.theirScore != null && (
-                <span className="tabular-nums">
+                <span className="shrink-0 tabular-nums">
                   {g.ourScore}–{g.theirScore}
                 </span>
               )}
             </p>
-            <p className="text-sm text-muted">
-              <Badge tone="mist">{KIND[g.kind]}</Badge> {formatShortDate(g.date)}
-              {g.arriveTime ? ` · arrive ${fmtTime(g.arriveTime)}` : ""}
-              {g.startTime ? ` · starts ${fmtTime(g.startTime)}` : ""}
-              {g.homeAway ? ` · ${g.homeAway}` : ""}
+            <GameWhenLines g={g} className="text-sm" extra={g.homeAway && !isEventKind(g.kind) ? g.homeAway : null} />
+            <p className="flex min-w-0 items-center gap-1 text-sm text-muted">
+              {g.location && <MapPin className="size-3.5 shrink-0" aria-hidden />}
+              <span className="min-w-0 truncate">{[KIND[g.kind], g.location].filter(Boolean).join(" · ")}</span>
             </p>
-            {g.location && (
-              <p className="flex items-center gap-1 text-sm text-muted">
-                <MapPin className="size-3.5" aria-hidden /> {g.location}
-              </p>
-            )}
             {g.details && <p className="mt-1 text-sm whitespace-pre-line text-ink-soft">{g.details}</p>}
             {g.notes && <p className="mt-1 text-sm whitespace-pre-line text-ink-soft">{g.notes}</p>}
             {line && Object.keys(line.stats).length > 0 && (
@@ -113,8 +110,8 @@ export default async function TeamPage({ params }: PageProps<"/sports/[teamId]">
           {canChange && (
             <span className="flex shrink-0 items-center gap-1">
               {past && <StatsModal teamId={team.id} gameId={g.id} athlete={first} defs={defs} values={line?.stats ?? {}} note={line?.note ?? null} />}
-              <GameModal teamId={team.id} scoring={def.scoring} today={today} item={{ ...g }} />
-              <DeleteButton action={deleteGame} fields={{ id: g.id, teamId: team.id }} what="this game" />
+              {isEventKind(g.kind) ? <EventModal teamId={team.id} today={today} item={{ ...g }} /> : <GameModal teamId={team.id} scoring={def.scoring} today={today} item={{ ...g }} />}
+              <DeleteButton action={deleteGame} fields={{ id: g.id, teamId: team.id }} what={isEventKind(g.kind) ? "this event" : "this game"} />
             </span>
           )}
         </div>
@@ -135,6 +132,7 @@ export default async function TeamPage({ params }: PageProps<"/sports/[teamId]">
           canChange ? (
             <>
               <GameModal teamId={team.id} scoring={def.scoring} today={today} />
+              <EventModal teamId={team.id} today={today} />
               <PracticeModal teamId={team.id} />
               <TeamModal athletes={[]} item={teamDefaults} />
             </>

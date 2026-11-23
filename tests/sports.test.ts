@@ -37,3 +37,18 @@ test("custom stats, batting average and times", () => {
   assert.equal(formatTime(65.32), "1:05.32");
   assert.equal(formatTime(58.1), "58.10");
 });
+
+import { gameDates, gameTimes, gameTitle } from "../src/lib/sports";
+
+test("game and event labels stay short and tidy", () => {
+  assert.equal(gameTitle({ kind: "game", opponent: "Wildcats", homeAway: "away", date: "2026-12-05" }, "Thunder"), "@ Wildcats");
+  assert.equal(gameTitle({ kind: "tournament", opponent: "Fall Classic", date: "2026-12-05" }, "Thunder"), "Fall Classic");
+  assert.equal(gameTitle({ kind: "game", opponent: null, date: "2026-12-05" }, "Thunder"), "Thunder");
+  assert.equal(gameDates({ date: "2026-12-05" }), "Sat, Dec 5");
+  assert.equal(gameDates({ date: "2026-12-05", endDate: "2026-12-06" }), "Sat–Sun, Dec 5–6");
+  assert.equal(gameDates({ date: "2026-11-30", endDate: "2026-12-02" }), "Mon, Nov 30 – Wed, Dec 2");
+  assert.equal(gameDates({ date: "2026-12-31", endDate: "2027-01-02" }), "Thu, Dec 31 – Sat, Jan 2, 2027");
+  assert.equal(gameTimes({ arriveTime: "07:30", startTime: "08:00", endTime: "17:00" }), "Arrive 7:30 AM · 8 AM–5 PM");
+  assert.equal(gameTimes({ startTime: "18:15" }), "Starts 6:15 PM");
+  assert.equal(gameTimes({}), "");
+});

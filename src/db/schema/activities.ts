@@ -297,11 +297,14 @@ export const sportGames = pgTable(
     teamId: uuid("team_id")
       .notNull()
       .references(() => sportTeams.id, { onDelete: "cascade" }),
-    kind: text("kind").$type<"game" | "tournament" | "meet" | "scrimmage" | "tryout" | "other">().notNull().default("game"),
+    kind: text("kind").$type<"game" | "tournament" | "meet" | "scrimmage" | "tryout" | "camp" | "showcase" | "other">().notNull().default("game"),
     opponent: text("opponent"),
     date: date("date").notNull(),
+    /** Last day, for events and tournaments that run over several days. */
+    endDate: date("end_date"),
     arriveTime: time("arrive_time"),
     startTime: time("start_time"),
+    endTime: time("end_time"),
     location: text("location"),
     homeAway: text("home_away").$type<"home" | "away" | "neutral">(),
     ourScore: integer("our_score"),

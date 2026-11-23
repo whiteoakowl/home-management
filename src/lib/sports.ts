@@ -104,3 +104,50 @@ export function parseTime(v: string): number | null {
   if (!m) return null;
   return (m[1] ? Number(m[1]) * 60 : 0) + Number(m[2]);
 }
+
+// ─── Games & events: tidy one-line labels ───────────────────────────────────
+
+export type GameWhen = { kind: string; opponent: string | null; homeAway?: string | null; date: string; endDate?: string | null; arriveTime?: string | null; startTime?: string | null; endTime?: string | null };
+
+/** Multi-day-capable kinds shown as events (named, not "vs"). */
+export const EVENT_KINDS = ["tournament", "meet", "camp", "showcase", "other"] as const;
+export const isEventKind = (k: string) => (EVENT_KINDS as readonly string[]).includes(k);
+
+const t12 = (t: string | null | undefined) => {
+  if (!t) return null;
+  const [h, m] = t.split(":").map(Number) as [number, number];
+  return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
+};
+const day = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
+
+/** "vs Wildcats", "@ Wildcats", or the event's name ("Fall Classic Tournament"). */
+export function gameTitle(g: GameWhen, fallback: string) {
+  if (g.opponent && !isEventKind(g.kind)) return `${g.homeAway === "away" ? "@" : "vs"} ${g.opponent}`;
+  return g.opponent || fallback;
+}
+
+/** "Sat, Dec 5", "Sat–Sun, Dec 5–6", "Mon, Nov 30 – Wed, Dec 2", "Thu, Dec 31 – Sat, Jan 2, 2027". */
+export function gameDates(g: Pick<GameWhen, "date" | "endDate">) {
+  const one = day(g.date, { weekday: "short", month: "short", day: "numeric" });
+  if (!g.endDate || g.endDate <= g.date) return one;
+  if (g.date.slice(0, 7) === g.endDate.slice(0, 7))
+    return `${day(g.date, { weekday: "short" })}–${day(g.endDate, { weekday: "short" })}, ${day(g.date, { month: "short" })} ${Number(g.date.slice(8))}–${Number(g.endDate.slice(8))}`;
+  const sameYear = g.date.slice(0, 4) === g.endDate.slice(0, 4);
+  return `${one} – ${day(g.endDate, { weekday: "short", month: "short", day: "numeric", ...(sameYear ? {} : { year: "numeric" }) })}`;
+}
+
+/** "Arrive 7:30 AM · 8 AM – 5 PM" (empty when no times). */
+export function gameTimes(g: Pick<GameWhen, "arriveTime" | "startTime" | "endTime">) {
+  const parts: string[] = [];
+  if (g.arriveTime) parts.push(`Arrive ${t12(g.arriveTime)}`);
+  if (g.startTime) parts.push(g.endTime ? `${t12(g.startTime)}–${t12(g.endTime)}` : `Starts ${t12(g.startTime)}`);
+  else if (g.endTime) parts.push(`Until ${t12(g.endTime)}`);
+  return parts.join(" · ");
+}
+
+/** The same, split into pieces that should never break apart (for wrapping cleanly on small screens). */
+export const gameDateParts = (g: Pick<GameWhen, "date" | "endDate">) => {
+  const [a, b] = gameDates(g).split(" – ");
+  return b ? [a!, `– ${b}`] : [a!];
+};
+export const gameTimeParts = (g: Pick<GameWhen, "arriveTime" | "startTime" | "endTime">) => (gameTimes(g) ? gameTimes(g).split(" · ") : []);

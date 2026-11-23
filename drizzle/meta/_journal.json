@@ -505,6 +505,13 @@
       "when": 1795458289367,
       "tag": "0071_shopping_sections",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795467126543,
+      "tag": "0072_sport_events",
+      "breakpoints": true
     }
   ]
 }

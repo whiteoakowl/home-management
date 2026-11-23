@@ -49,6 +49,7 @@ import { classDates, fmtTime, minutesOf } from "./dance";
 import { pointeSummary } from "./pointe";
 import { nextBirthday } from "./hub";
 import { workBetween } from "./work";
+import { isEventKind } from "./sports";
 import { timeOffEmoji, timeOffLabel } from "./work-schedule";
 import { listPlans } from "./trips";
 import { listParties } from "./parties";
@@ -293,7 +294,7 @@ export async function getCalendarItems(
       const ids = teams.map((t) => t.id);
       const [practices, games] = await Promise.all([
         db.select().from(sportPractices).where(inArray(sportPractices.teamId, ids)),
-        db.select().from(sportGames).where(and(inArray(sportGames.teamId, ids), gte(sportGames.date, from), lte(sportGames.date, to))),
+        db.select().from(sportGames).where(and(inArray(sportGames.teamId, ids), lte(sportGames.date, to), or(gte(sportGames.date, from), gte(sportGames.endDate, from)))),
       ]);
       const colorOf = await memberColorMap(fid);
       const teamOf = new Map(teams.map((t) => [t.id, t]));
@@ -307,9 +308,16 @@ export async function getCalendarItems(
       }
       for (const g of games) {
         const t = teamOf.get(g.teamId)!;
-        const start = minutesOf(g.arriveTime ?? g.startTime);
-        const label = g.opponent ? `${t.name} ${g.homeAway === "away" ? "@" : "vs"} ${g.opponent}` : t.name;
-        out.push({ key: `sg:${g.id}`, id: g.id, layer: "sports", title: `🏆 ${label}${g.arriveTime ? ` (arrive ${fmtTime(g.arriveTime)})` : ""}`, date: g.date, startMin: start, endMin: start !== null ? start + 120 : null, color: colorOf.get(t.memberId) ?? "olive", location: g.location, href: `/sports/${t.id}`, people: [t.memberId], type: "sports", description: g.details });
+        const event = isEventKind(g.kind);
+        const label = event ? (g.opponent ?? t.name) : g.opponent ? `${t.name} ${g.homeAway === "away" ? "@" : "vs"} ${g.opponent}` : t.name;
+        // Every day of a multi-day event; the arrive time only on the first day.
+        for (let d = g.date; d <= (g.endDate ?? g.date); d = addDays(d, 1)) {
+          if (d < from || d > to) continue;
+          const first = d === g.date;
+          const start = minutesOf((first ? g.arriveTime : null) ?? g.startTime);
+          const end = minutesOf(g.endTime);
+          out.push({ key: `sg:${g.id}:${d}`, id: g.id, layer: "sports", title: `🏆 ${label}${first && g.arriveTime ? ` (arrive ${fmtTime(g.arriveTime)})` : ""}`, date: d, startMin: start, endMin: start !== null ? (end !== null && end > start ? end : start + 120) : null, color: colorOf.get(t.memberId) ?? "olive", location: g.location, href: `/sports/${t.id}`, people: [t.memberId], type: "sports", description: g.details });
+        }
       }
     }
   }

@@ -53,6 +53,7 @@ export const FEATURE_CATALOG: CatalogGroup[] = [
           { name: "This week", does: "Practices and games day by day, with arrival times and places." },
           { name: "Teams", does: "Each athlete's teams with season, position, jersey number, coach and win-loss record." },
           { name: "Games & results", does: "Scores, outcomes, what to bring and snack duty." },
+          { name: "Events & tournaments", does: "Named events over one or several days, with arrive, start and end times, on the calendar every day they run." },
           { name: "Stats", does: "Per-game stats for 13 sports (plus your own) with season totals, averages and bests." },
         ],
       },

@@ -93,8 +93,10 @@ export type GameDefaults = {
   kind: string;
   opponent: string | null;
   date: string;
+  endDate?: string | null;
   arriveTime: string | null;
   startTime: string | null;
+  endTime?: string | null;
   location: string | null;
   homeAway: string | null;
   ourScore: number | null;
@@ -107,8 +109,8 @@ export type GameDefaults = {
 export function GameModal({ teamId, item, scoring, today }: { teamId: string; item?: GameDefaults; scoring: "score" | "place" | "none"; today: string }) {
   return (
     <FormModal
-      title={item ? `Edit ${item.opponent ? `vs ${item.opponent}` : "event"}` : "Add a game or event"}
-      triggerLabel="Game / event"
+      title={item ? `Edit ${item.opponent ? `vs ${item.opponent}` : "game"}` : "Add a game"}
+      triggerLabel="Game"
       triggerIcon={<CalendarPlus className="size-4" />}
       triggerContent={item ? editIcon : undefined}
       triggerAriaLabel={item ? "Edit game" : undefined}
@@ -186,6 +188,56 @@ export function StatsModal({ teamId, gameId, athlete, defs, values, note }: { te
         </div>
       )}
       <TextAreaField name="note" label="Note" rows={2} defaultValue={note ?? ""} placeholder="Personal best!" />
+    </FormModal>
+  );
+}
+
+/** A named event or tournament, possibly over several days, with arrive/start/end times. */
+export function EventModal({ teamId, item, today }: { teamId: string; item?: GameDefaults; today: string }) {
+  return (
+    <FormModal
+      title={item ? `Edit ${item.opponent ?? "event"}` : "Add an event or tournament"}
+      triggerLabel="Event / tournament"
+      triggerIcon={<Trophy className="size-4" />}
+      triggerVariant="secondary"
+      triggerContent={item ? editIcon : undefined}
+      triggerAriaLabel={item ? `Edit ${item.opponent ?? "event"}` : undefined}
+      triggerClassName={item ? iconBtn : undefined}
+      action={saveGame}
+    >
+      <input type="hidden" name="teamId" value={teamId} />
+      <input type="hidden" name="event" value="1" />
+      {item && <input type="hidden" name="id" value={item.id} />}
+      <FormRow>
+        <TextField name="opponent" label="Event name" required defaultValue={item?.opponent ?? ""} placeholder="Fall Classic Tournament" maxLength={120} />
+        <SelectField
+          name="kind"
+          label="Type"
+          defaultValue={item?.kind ?? "tournament"}
+          options={[
+            { value: "tournament", label: "Tournament" },
+            { value: "meet", label: "Meet / race" },
+            { value: "showcase", label: "Showcase / exhibition" },
+            { value: "camp", label: "Camp / clinic" },
+            { value: "other", label: "Other event" },
+          ]}
+        />
+      </FormRow>
+      <FormRow>
+        <DateField name="date" label="First day" required defaultValue={item?.date ?? today} />
+        <DateField name="endDate" label="Last day" defaultValue={item?.endDate ?? ""} hint="Leave blank for a one-day event." />
+      </FormRow>
+      <FormRow cols={3}>
+        <TextField name="arriveTime" label="Arrive by" type="time" defaultValue={item?.arriveTime?.slice(0, 5) ?? ""} />
+        <TextField name="startTime" label="Starts" type="time" defaultValue={item?.startTime?.slice(0, 5) ?? ""} />
+        <TextField name="endTime" label="Ends" type="time" defaultValue={item?.endTime?.slice(0, 5) ?? ""} />
+      </FormRow>
+      <TextField name="location" label="Where" defaultValue={item?.location ?? ""} placeholder="Riverside Sports Complex" />
+      <TextAreaField name="details" label="Schedule, what to bring, hotel" rows={3} defaultValue={item?.details ?? ""} placeholder="Pool play Sat 8, 11, 2. Bracket Sunday. Bring both jerseys." />
+      <FormRow>
+        <SelectField name="outcome" label="Result" defaultValue={item?.outcome ?? ""} placeholder="—" options={[{ value: "win", label: "Won" }, { value: "loss", label: "Lost" }, { value: "tie", label: "Tie" }]} />
+      </FormRow>
+      <TextAreaField name="notes" label="Notes & highlights" rows={2} defaultValue={item?.notes ?? ""} placeholder="Placed 2nd! MVP for the bracket game." />
     </FormModal>
   );
 }

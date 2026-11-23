@@ -53,7 +53,8 @@ export const LIFE: HelpArticle[] = [
     modules: ["sports"],
     openIn: { label: "Open Sports", href: "/sports" },
     steps: ["Open **Sports** and select **Add a team** (athlete, sport, team, season, coach…).", "Open the team and add a **Practice** (repeating days and times) or a **Game / event** (date, arrive-by time, opponent, home or away).", "After a game, add the score, outcome and **Stats**."],
-    sections: [{ heading: "On the calendar", body: "Practices and games show on the family calendar under Sports." }],
+    sections: [
+      { heading: "Events & tournaments", body: "On a team, select **Event / tournament**. Give it a name, the first and last day (for weekend tournaments), and arrive, start and end times. It shows on every day it runs, here and on the family calendar. Use **Game** for a single game against an opponent." },{ heading: "On the calendar", body: "Practices and games show on the family calendar under Sports." }],
     related: ["event-templates"],
   },
   {

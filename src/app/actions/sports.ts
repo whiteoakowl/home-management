@@ -110,7 +110,7 @@ export async function deletePractice(fd: FormData) {
   revalidateSports();
 }
 
-const KINDS = ["game", "tournament", "meet", "scrimmage", "tryout", "other"] as const;
+const KINDS = ["game", "tournament", "meet", "scrimmage", "tryout", "camp", "showcase", "other"] as const;
 
 export async function saveGame(_: ActionState, fd: FormData): Promise<ActionState> {
   return guard(async () => {
@@ -121,12 +121,18 @@ export async function saveGame(_: ActionState, fd: FormData): Promise<ActionStat
     const kind = (KINDS as readonly string[]).includes(f.str(fd, "kind") ?? "") ? (f.str(fd, "kind") as (typeof KINDS)[number]) : "game";
     const ha = f.str(fd, "homeAway");
     const outcome = f.str(fd, "outcome");
+    const endDate = f.date(fd, "endDate");
+    if (endDate && endDate < date) return fail("The last day is before the first day.", "endDate");
+    const name = f.str(fd, "opponent")?.slice(0, 120) ?? null;
+    if (fd.get("event") === "1" && !name) return fail("Name the event.", "opponent");
     const values = {
       kind,
-      opponent: f.str(fd, "opponent"),
+      opponent: name,
       date,
+      endDate: endDate && endDate > date ? endDate : null,
       arriveTime: time(fd, "arriveTime"),
       startTime: time(fd, "startTime"),
+      endTime: time(fd, "endTime"),
       location: f.str(fd, "location"),
       homeAway: ha === "home" || ha === "away" || ha === "neutral" ? (ha as "home" | "away" | "neutral") : null,
       ourScore: f.int(fd, "ourScore"),
