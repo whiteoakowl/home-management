@@ -193,7 +193,10 @@ export default async function ChoreDetailPage({ params }: PageProps<"/house/chor
                       <Badge tone={STATUS_TONE[h.status]}>{h.status}</Badge>
                     </td>
                     <td className="py-2 pr-4">{h.assigneeName ?? "—"}</td>
-                    <td className="py-2 pr-4">{h.completedByName ?? "—"}</td>
+                    <td className="py-2 pr-4">
+                      {h.completedByName ?? "—"}
+                      {h.checkedOffByName && <span className="block text-xs text-muted">checked off by {h.checkedOffByName.split(" ")[0]}</span>}
+                    </td>
                     <td className="py-2 text-muted">
                       {h.completedAt?.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: viewer.family.timezone }) ?? "—"}
                     </td>

@@ -512,6 +512,13 @@
       "when": 1795467126543,
       "tag": "0072_sport_events",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796657814817,
+      "tag": "0073_chore_checked_off_by",
+      "breakpoints": true
     }
   ]
 }

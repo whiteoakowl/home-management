@@ -179,6 +179,8 @@ export const choreOccurrences = pgTable(
     awardedMemberIds: uuid("awarded_member_ids").array().notNull().default([]),
     /** Someone picked this day's person by hand: rotation keeps it and carries on from them. */
     assignedManually: boolean("assigned_manually").notNull().default(false),
+    /** Who tapped it done when that wasn't the person credited (a parent checking it off for a child). */
+    checkedOffByMemberId: uuid("checked_off_by_member_id").references(() => familyMembers.id, { onDelete: "set null" }),
     ...timestamps,
   },
   (t) => [
@@ -207,6 +209,7 @@ export const choreOccurrenceItems = pgTable(
     completedByMemberId: uuid("completed_by_member_id").references(() => familyMembers.id, {
       onDelete: "set null",
     }),
+    checkedOffByMemberId: uuid("checked_off_by_member_id").references(() => familyMembers.id, { onDelete: "set null" }),
   },
   (t) => [index("occ_items_occurrence_idx").on(t.occurrenceId)],
 );

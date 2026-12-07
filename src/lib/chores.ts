@@ -108,6 +108,7 @@ export const overdueQuery = (today: string, kinds: ChoreKind[], assigneeId?: str
 export async function listOccurrences(viewer: Viewer, opts: OccurrenceQuery) {
   const assignee = alias(familyMembers, "assignee");
   const completer = alias(familyMembers, "completer");
+  const tapper = alias(familyMembers, "tapper");
   const rows = await db
     .select({
       id: choreOccurrences.id,
@@ -133,6 +134,8 @@ export async function listOccurrences(viewer: Viewer, opts: OccurrenceQuery) {
       team: sql<{ id: string; name: string; color: string }[]>`coalesce((select json_agg(json_build_object('id', fm.id, 'name', ${memberNameRaw(viewer, "fm")}, 'color', fm.color) order by array_position(${choreOccurrences.assigneeIds}, fm.id)) from family_members fm where fm.id = any(${choreOccurrences.assigneeIds})), '[]'::json)`,
       awardedMemberIds: choreOccurrences.awardedMemberIds,
       completedByName: memberNameSql(viewer, completer),
+      /** Set when someone else (a parent) checked it off for the person credited. */
+      checkedOffByName: memberNameSql(viewer, tapper),
       pointsAwarded: choreOccurrences.pointsAwarded,
     })
     .from(choreOccurrences)
@@ -141,6 +144,7 @@ export async function listOccurrences(viewer: Viewer, opts: OccurrenceQuery) {
     .leftJoin(categories, eq(categories.id, chores.categoryId))
     .leftJoin(assignee, eq(assignee.id, choreOccurrences.assigneeId))
     .leftJoin(completer, eq(completer.id, choreOccurrences.completedByMemberId))
+    .leftJoin(tapper, eq(tapper.id, choreOccurrences.checkedOffByMemberId))
     .where(occurrenceWhere(viewer, opts))
     .orderBy(
       opts.order === "desc" ? desc(choreOccurrences.dueDate) : asc(choreOccurrences.dueDate),

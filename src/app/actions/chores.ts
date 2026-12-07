@@ -10,6 +10,7 @@ import { fail, guard, ok, type ActionState } from "@/lib/action-state";
 import { materializeChore, rematerializeChore } from "@/lib/automation";
 import { rebalanceRotations } from "@/lib/rotation-db";
 import { kindModule, type ChoreKind } from "@/lib/chores";
+import { creditFor } from "@/lib/chore-credit";
 import { AuthorizationError, getViewer, type Viewer } from "@/lib/dal";
 import { todayIn } from "@/lib/dates";
 import { logActivity } from "@/lib/family";
@@ -35,15 +36,24 @@ const pointsOf = (choreId: string) => sql<number | null>`(select nullif(${chores
  */
 function doneBy(occ: { choreId: string; assigneeIds: string[] | null; assigneeId: string | null }, memberId: string) {
   const team = occ.assigneeIds?.length ? occ.assigneeIds : occ.assigneeId ? [occ.assigneeId] : [];
+  const { credited, checkedOffBy } = creditFor(team, memberId);
   return {
     status: "done" as const,
     completedAt: new Date(),
-    completedByMemberId: memberId,
+    completedByMemberId: credited,
+    checkedOffByMemberId: checkedOffBy,
     pointsAwarded: pointsOf(occ.choreId),
     awardedMemberIds: team.length ? team : [memberId],
   };
 }
-const notDone = { status: "pending" as const, completedAt: null, completedByMemberId: null, pointsAwarded: null, awardedMemberIds: [] as string[] };
+const notDone = { status: "pending" as const, completedAt: null, completedByMemberId: null, checkedOffByMemberId: null, pointsAwarded: null, awardedMemberIds: [] as string[] };
+const teamOf = (occ: { assigneeIds: string[] | null; assigneeId: string | null }) => (occ.assigneeIds?.length ? occ.assigneeIds : occ.assigneeId ? [occ.assigneeId] : []);
+
+/** "completed X" in the family feed, under the person credited, noting who tapped it if that was someone else. */
+async function logCompleted(viewer: Viewer, credited: string, title: string, kind: ChoreKind, choreId: string) {
+  const by = credited !== viewer.member.id ? ` (checked off by ${viewer.member.displayName.split(" ")[0]})` : "";
+  await logActivity(db, viewer.family.id, credited, "chore.completed", `completed "${title}"${by}`, { module: kindModule(kind), entityId: choreId });
+}
 
 /**
  * "Add & edit" manages every chore. "Use" may add their own (assigned to
@@ -257,7 +267,7 @@ export async function setOccurrenceDone(fd: FormData) {
   const id = String(fd.get("id"));
   const done = fd.get("done") === "true";
   const { occ, title, kind, shared } = await occurrenceForViewer(viewer, id);
-  if (shared && !done && occ.completedByMemberId !== viewer.member.id) throw new AuthorizationError("Only the person who finished it (or a parent) can undo that.");
+  if (shared && !done && occ.completedByMemberId !== viewer.member.id && occ.checkedOffByMemberId !== viewer.member.id) throw new AuthorizationError("Only the person who finished it (or a parent) can undo that.");
   await db
     .update(choreOccurrences)
     .set(
@@ -267,11 +277,12 @@ export async function setOccurrenceDone(fd: FormData) {
     )
     .where(eq(choreOccurrences.id, occ.id));
   if (done) {
+    const { credited, checkedOffBy } = creditFor(teamOf(occ), viewer.member.id);
     await db
       .update(choreOccurrenceItems)
-      .set({ completedAt: new Date(), completedByMemberId: viewer.member.id })
+      .set({ completedAt: new Date(), completedByMemberId: credited, checkedOffByMemberId: checkedOffBy })
       .where(and(eq(choreOccurrenceItems.occurrenceId, occ.id), isNull(choreOccurrenceItems.completedAt)));
-    await logActivity(db, viewer.family.id, viewer.member.id, "chore.completed", `completed "${title}"`, { module: kindModule(kind), entityId: occ.choreId });
+    await logCompleted(viewer, credited, title, kind, occ.choreId);
   }
   revalidateHouse();
 }
@@ -307,10 +318,12 @@ export async function setOccurrenceItemDone(fd: FormData) {
   if (!item) return;
   const { occ, mine, canEdit, shared, title, kind } = await occurrenceForViewer(viewer, item.occurrenceId);
   if (!mine && !canEdit && !shared && item.assigneeId !== viewer.member.id) throw new AuthorizationError("That item isn't assigned to you.");
-  if (shared && !done && item.completedByMemberId !== viewer.member.id) throw new AuthorizationError("Only the person who checked it (or a parent) can undo that.");
+  if (shared && !done && item.completedByMemberId !== viewer.member.id && item.checkedOffByMemberId !== viewer.member.id) throw new AuthorizationError("Only the person who checked it (or a parent) can undo that.");
+  // An item assigned to someone (or the chore's team) is credited to them, whoever taps it.
+  const itemCredit = creditFor(item.assigneeId ? [item.assigneeId] : teamOf(occ), viewer.member.id);
   await db
     .update(choreOccurrenceItems)
-    .set(done ? { completedAt: new Date(), completedByMemberId: viewer.member.id } : { completedAt: null, completedByMemberId: null })
+    .set(done ? { completedAt: new Date(), completedByMemberId: itemCredit.credited, checkedOffByMemberId: itemCredit.checkedOffBy } : { completedAt: null, completedByMemberId: null, checkedOffByMemberId: null })
     .where(eq(choreOccurrenceItems.id, itemId));
 
   const remaining = await db
@@ -318,8 +331,9 @@ export async function setOccurrenceItemDone(fd: FormData) {
     .from(choreOccurrenceItems)
     .where(and(eq(choreOccurrenceItems.occurrenceId, occ.id), isNull(choreOccurrenceItems.completedAt)));
   if (remaining.length === 0 && occ.status !== "done") {
-    await db.update(choreOccurrences).set(doneBy(occ, viewer.member.id)).where(eq(choreOccurrences.id, occ.id));
-    await logActivity(db, viewer.family.id, viewer.member.id, "chore.completed", `completed "${title}"`, { module: kindModule(kind), entityId: occ.choreId });
+    const d = doneBy(occ, viewer.member.id);
+    await db.update(choreOccurrences).set(d).where(eq(choreOccurrences.id, occ.id));
+    await logCompleted(viewer, d.completedByMemberId, title, kind, occ.choreId);
   } else if (remaining.length > 0 && occ.status === "done") {
     await db.update(choreOccurrences).set(notDone).where(eq(choreOccurrences.id, occ.id));
   }
@@ -343,9 +357,10 @@ export async function cleanNow(fd: FormData) {
   if (!viewer.can(kindModule(c.kind), "use")) throw new AuthorizationError("You can view this but not check it off.");
   if (target && target.assigneeId !== viewer.member.id && !target.assigneeIds.includes(viewer.member.id) && c.kind !== "cleaning" && !viewer.can(kindModule(c.kind), "edit")) throw new AuthorizationError("That isn't assigned to you.");
   if (!target && !viewer.can(kindModule(c.kind))) throw new AuthorizationError("You can't log this.");
-  if (target) await db.update(choreOccurrences).set(doneBy(target, viewer.member.id)).where(eq(choreOccurrences.id, target.id));
-  else await db.insert(choreOccurrences).values({ familyId: viewer.family.id, choreId: c.id, dueDate: today, assigneeId: viewer.member.id, assigneeIds: [viewer.member.id], ...doneBy({ choreId: c.id, assigneeIds: [viewer.member.id], assigneeId: viewer.member.id }, viewer.member.id) });
-  await logActivity(db, viewer.family.id, viewer.member.id, "chore.completed", `completed "${c.title}"`, { module: kindModule(c.kind), entityId: c.id });
+  const d = doneBy(target ?? { choreId: c.id, assigneeIds: [viewer.member.id], assigneeId: viewer.member.id }, viewer.member.id);
+  if (target) await db.update(choreOccurrences).set(d).where(eq(choreOccurrences.id, target.id));
+  else await db.insert(choreOccurrences).values({ familyId: viewer.family.id, choreId: c.id, dueDate: today, assigneeId: viewer.member.id, assigneeIds: [viewer.member.id], ...d });
+  await logCompleted(viewer, d.completedByMemberId, c.title, c.kind, c.id);
   revalidateHouse();
 }
 
@@ -375,7 +390,7 @@ export async function undoCompletion(fd: FormData) {
     .update(choreOccurrences)
     .set(notDone)
     .where(eq(choreOccurrences.id, occ.id));
-  await db.update(choreOccurrenceItems).set({ completedAt: null, completedByMemberId: null }).where(eq(choreOccurrenceItems.occurrenceId, occ.id));
+  await db.update(choreOccurrenceItems).set({ completedAt: null, completedByMemberId: null, checkedOffByMemberId: null }).where(eq(choreOccurrenceItems.occurrenceId, occ.id));
   if (who && who !== viewer.member.id)
     await logActivity(db, viewer.family.id, viewer.member.id, "chore.undone", `${occ.status === "skipped" ? "un-skipped" : "marked not done"} "${title}" (${occ.dueDate})${occ.pointsAwarded ? `, taking back ${occ.pointsAwarded} points` : ""}`, { module: kindModule(kind), entityId: occ.choreId });
   revalidateHouse();

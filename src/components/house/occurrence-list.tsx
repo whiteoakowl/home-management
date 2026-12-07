@@ -43,6 +43,7 @@ export type OccurrenceView = {
   team?: { id: string; name: string; color: string }[];
   assigneeIds?: string[];
   completedByName: string | null;
+  checkedOffByName?: string | null;
   items: {
     id: string;
     text: string;
@@ -235,7 +236,10 @@ function Row({
                 </span>
               )}
               {done && o.completedByName && (
-                <span>Done by {o.completedByName}</span>
+                <span>
+                  Done by {o.completedByName}
+                  {o.checkedOffByName && <span className="text-muted"> · checked off by {o.checkedOffByName.split(" ")[0]}</span>}
+                </span>
               )}
             </p>
           </div>
