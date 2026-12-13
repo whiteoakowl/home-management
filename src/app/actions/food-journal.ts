@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { foodJournalEntries, mealPlanEntries, recipes } from "@/db/schema";
 import { fail, guard, ok, type ActionState } from "@/lib/action-state";
@@ -10,6 +10,7 @@ import { todayIn } from "@/lib/dates";
 import { deleteFamilyFile, saveUpload } from "@/lib/files";
 import { FOOD_MEALS, slotForMeal } from "@/lib/food-journal";
 import { f } from "@/lib/records";
+import { withSidesLabel } from "@/lib/meal-sides";
 import { managedMember } from "@/lib/personal-health";
 
 const revalidate = () => {
@@ -66,7 +67,15 @@ export async function logPlannedMeal(fd: FormData) {
     .leftJoin(recipes, eq(recipes.id, mealPlanEntries.recipeId))
     .where(and(eq(mealPlanEntries.id, String(fd.get("id"))), eq(mealPlanEntries.familyId, viewer.family.id)));
   if (!e || (e.e.ownerMemberId && e.e.ownerMemberId !== viewer.member.id)) return;
-  await db.insert(foodJournalEntries).values({ familyId: viewer.family.id, memberId: member.id, date: e.e.date, slot: e.e.slot, meal: e.e.slot, food: e.name ?? e.e.title ?? "Meal", mealPlanEntryId: e.e.id });
+  // The meal's sides go in with it: "Steak with mashed potatoes and salad".
+  const sides = await db
+    .select({ title: mealPlanEntries.title, name: recipes.name })
+    .from(mealPlanEntries)
+    .leftJoin(recipes, eq(recipes.id, mealPlanEntries.recipeId))
+    .where(and(eq(mealPlanEntries.parentEntryId, e.e.id), eq(mealPlanEntries.familyId, viewer.family.id)))
+    .orderBy(asc(mealPlanEntries.createdAt));
+  const food = withSidesLabel(e.name ?? e.e.title ?? "Meal", sides.map((x) => x.name ?? x.title ?? "")).slice(0, 500);
+  await db.insert(foodJournalEntries).values({ familyId: viewer.family.id, memberId: member.id, date: e.e.date, slot: e.e.slot, meal: e.e.slot, food, mealPlanEntryId: e.e.id });
   revalidate();
 }
 

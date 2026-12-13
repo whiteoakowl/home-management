@@ -27,6 +27,7 @@ import {
 import { addDays, todayIn } from "./dates";
 import { countOccurrences, listOccurrences, overdueQuery, type ChoreKind } from "./chores";
 import { visibleTo, type Viewer } from "./dal";
+import { groupSides, withSidesLabel } from "./meal-sides";
 import { canViewFitness } from "./fitness";
 
 /**
@@ -143,13 +144,20 @@ export async function getAnnouncements(s: Scope) {
     .limit(3);
 }
 
+/** Today's meals (each with its sides folded into the title). */
 export async function getMealsToday(s: Scope) {
-  return db
-    .select({ slot: mealPlanEntries.slot, title: mealPlanEntries.title, recipeName: recipes.name, recipeId: recipes.id })
+  const rows = await db
+    .select({ id: mealPlanEntries.id, parent: mealPlanEntries.parentEntryId, slot: mealPlanEntries.slot, title: mealPlanEntries.title, recipeName: recipes.name, recipeId: recipes.id })
     .from(mealPlanEntries)
     .leftJoin(recipes, eq(recipes.id, mealPlanEntries.recipeId))
     .where(and(eq(mealPlanEntries.familyId, fid(s)), isNull(mealPlanEntries.ownerMemberId), eq(mealPlanEntries.date, s.today)))
-    .orderBy(sql`array_position(array['breakfast','lunch','dinner','snack']::meal_slot[], ${mealPlanEntries.slot})`);
+    .orderBy(sql`array_position(array['breakfast','lunch','dinner','snack']::meal_slot[], ${mealPlanEntries.slot})`, asc(mealPlanEntries.createdAt));
+  return groupSides(rows, (r) => r.id, (r) => r.parent).map(({ main, sides }) => ({
+    slot: main.slot,
+    recipeId: main.recipeId,
+    recipeName: main.recipeName ? withSidesLabel(main.recipeName, sides.map((x) => x.recipeName ?? x.title ?? "")) : null,
+    title: main.recipeName ? main.title : withSidesLabel(main.title ?? "Meal", sides.map((x) => x.recipeName ?? x.title ?? "")),
+  }));
 }
 
 export async function getShopping(s: Scope) {

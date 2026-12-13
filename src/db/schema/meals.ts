@@ -10,6 +10,7 @@ import {
   smallint,
   text,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { id, timestamps } from "./_shared";
 import { categories, families, familyMembers, files } from "./core";
@@ -130,6 +131,8 @@ export const mealPlanEntries = pgTable(
     recipeId: uuid("recipe_id").references(() => recipes.id, { onDelete: "set null" }),
     /** Free-text meal when no recipe ("Leftovers", "Pizza night"). */
     title: text("title"),
+    /** Set = a side dish of that meal (same day and meal); deleted with it. */
+    parentEntryId: uuid("parent_entry_id").references((): AnyPgColumn => mealPlanEntries.id, { onDelete: "cascade" }),
     servings: integer("servings"),
     notes: text("notes"),
     /** Set = in this member's private food space (My Pantry etc.); null = the family's. */
@@ -139,7 +142,7 @@ export const mealPlanEntries = pgTable(
     }),
     ...timestamps,
   },
-  (t) => [index("meal_plan_family_date_idx").on(t.familyId, t.date)],
+  (t) => [index("meal_plan_family_date_idx").on(t.familyId, t.date), index("meal_plan_parent_idx").on(t.parentEntryId)],
 );
 
 export const foodJournalEntries = pgTable(

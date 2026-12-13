@@ -10,6 +10,7 @@ import { AutoPrint } from "@/components/meals/week-controls";
 import { getViewer } from "@/lib/dal";
 import { addDays, startOfWeek, todayIn } from "@/lib/dates";
 import { canOpenFood, inSpace, resolveSpace, withSpace } from "@/lib/food-space";
+import { groupSides, withSidesLabel } from "@/lib/meal-sides";
 import { mealWeekStartsOn } from "@/lib/meal-week";
 
 export const metadata: Metadata = { title: "Meal plan" };
@@ -40,7 +41,9 @@ export default async function PrintMealsPage({ searchParams }: PageProps<"/meals
     .where(and(eq(mealPlanEntries.familyId, viewer.family.id), inSpace(mealPlanEntries.ownerMemberId, space), gte(mealPlanEntries.date, start), lte(mealPlanEntries.date, end)))
     .orderBy(asc(mealPlanEntries.createdAt));
   const slots = SLOTS.filter((s) => s.key !== "snack" || rows.some((r) => r.e.slot === "snack"));
-  const at = (d: string, s: string) => rows.filter((r) => r.e.date === d && r.e.slot === s).map((r) => r.name ?? r.e.title ?? "Meal");
+  // Each meal with its sides: "Steak with mashed potatoes and salad".
+  const meals = groupSides(rows, (r) => r.e.id, (r) => r.e.parentEntryId);
+  const at = (d: string, s: string) => meals.filter(({ main }) => main.e.date === d && main.e.slot === s).map(({ main, sides }) => withSidesLabel(main.name ?? main.e.title ?? "Meal", sides.map((x) => x.name ?? x.e.title ?? "")));
   const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { ...o, timeZone: "UTC" });
   const title = space.kind === "private" ? (space.own ? "My Meal Plan" : `${space.memberName}'s Meal Plan`) : `The ${viewer.family.name} Family Meal Plan`;
   const auto = sp.auto === "print" || sp.auto === "pdf" ? sp.auto : null;

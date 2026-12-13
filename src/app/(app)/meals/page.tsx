@@ -22,6 +22,7 @@ import { fileUrl } from "@/lib/files";
 import { dietChecker } from "@/lib/medical";
 import { checkIngredients } from "@/lib/ingredients";
 import { activeInventory, ingredientsFor, missingFor } from "@/lib/kitchen";
+import { groupSides } from "@/lib/meal-sides";
 
 export const metadata: Metadata = { title: "Family Meal Plans" };
 
@@ -63,14 +64,23 @@ export default async function MealsPage({ searchParams }: PageProps<"/meals">) {
     dietChecker(viewer),
   ]);
   const byRecipe = Map.groupBy(ings, (i) => i.recipeId);
-  const meals: PlannedMeal[] = rows.map(({ e, name, base, image }) => {
+  // One card per meal; its sides (parentEntryId) are listed on it.
+  const describe = ({ e, name, base }: (typeof rows)[number]) => {
     const scale = base && e.servings ? e.servings / base : 1;
     const missing = e.recipeId && showPantry ? checkIngredients(byRecipe.get(e.recipeId) ?? [], inv, scale).filter((s) => !s.have && !s.optional).length : null;
     // Free-text meals are checked by their title; recipes by every ingredient.
     const toCheck = e.recipeId ? (byRecipe.get(e.recipeId) ?? []).map((i) => i.name) : [e.title ?? ""];
     const warnings = diet ? [...new Set(diet.check(toCheck).map((w) => `${w.member}: ${w.label}`))] : [];
-    return { id: e.id, date: e.date, slot: e.slot, recipeId: e.recipeId, name: name ?? e.title ?? "Meal", servings: e.servings, missing: showPantry ? missing : null, thumbUrl: fileUrl(image, true), warnings, canRemove: canChange(viewer, "meals", e) };
-  });
+    return { id: e.id, recipeId: e.recipeId, name: name ?? e.title ?? "Meal", missing: showPantry ? missing : null, warnings, canRemove: canChange(viewer, "meals", e) };
+  };
+  const meals: PlannedMeal[] = groupSides(rows, (r) => r.e.id, (r) => r.e.parentEntryId).map(({ main, sides }) => ({
+    ...describe(main),
+    date: main.e.date,
+    slot: main.e.slot,
+    servings: main.e.servings,
+    thumbUrl: fileUrl(main.image, true),
+    sides: sides.map(describe),
+  }));
   const weekNeeds = showPantry && recipeIds.length
     ? await missingFor(viewer.family.id, rows.filter((r) => r.e.recipeId).map((r) => ({ recipeId: r.e.recipeId!, scale: r.base && r.e.servings ? r.e.servings / r.base : 1 })), owner)
     : [];

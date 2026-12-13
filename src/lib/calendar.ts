@@ -60,6 +60,7 @@ import { wheelForYear } from "./sabbats";
 import { familyHolidays } from "./faith";
 import { refreshStaleImports, visibleImports } from "./calendar-sync";
 import { after } from "next/server";
+import { groupSides, withSidesLabel } from "./meal-sides";
 import { familyFaiths } from "./faith-config";
 
 export const LAYERS = ["events", "plans", "chores", "workouts", "dance", "sports", "work", "vehicles", "meals", "garden", "farm", "pets", "home", "moon", "christian", "catholic", "jewish", "hindu", "buddhist", "synced", "cycle"] as const;
@@ -403,13 +404,15 @@ export async function getCalendarItems(
 
   if (want("meals") && viewer.can("meals") && !subject) {
     const rows = await db
-      .select({ id: mealPlanEntries.id, date: mealPlanEntries.date, slot: mealPlanEntries.slot, title: mealPlanEntries.title, recipe: recipes.name })
+      .select({ id: mealPlanEntries.id, parent: mealPlanEntries.parentEntryId, date: mealPlanEntries.date, slot: mealPlanEntries.slot, title: mealPlanEntries.title, recipe: recipes.name })
       .from(mealPlanEntries)
       .leftJoin(recipes, eq(recipes.id, mealPlanEntries.recipeId))
       .where(and(eq(mealPlanEntries.familyId, fid), or(isNull(mealPlanEntries.ownerMemberId), eq(mealPlanEntries.ownerMemberId, viewer.member.id)), gte(mealPlanEntries.date, from), lte(mealPlanEntries.date, to), eq(mealPlanEntries.slot, "dinner")))
       .orderBy(asc(mealPlanEntries.date));
-    for (const r of rows) {
-      out.push({ key: `m:${r.id}`, id: r.id, layer: "meals", title: `Dinner: ${r.recipe ?? r.title}`, date: r.date, startMin: null, endMin: null, color: "khaki", href: `/meals?week=${r.date}`, people: [] });
+    // One entry per dinner, sides included: "Dinner: Steak with mashed potatoes and salad".
+    for (const { main: r, sides } of groupSides(rows, (x) => x.id, (x) => x.parent)) {
+      const title = withSidesLabel(r.recipe ?? r.title ?? "Meal", sides.map((x) => x.recipe ?? x.title ?? ""));
+      out.push({ key: `m:${r.id}`, id: r.id, layer: "meals", title: `Dinner: ${title}`, date: r.date, startMin: null, endMin: null, color: "khaki", href: `/meals?week=${r.date}`, people: [] });
     }
   }
 

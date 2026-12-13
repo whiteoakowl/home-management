@@ -16,6 +16,7 @@ import { addDays, addMonths, formatLongDate, formatShortDate, monthLabel, startO
 import { fileUrl } from "@/lib/files";
 import { FOOD_MEALS, FULLNESS_LEVELS, HUNGER_LEVELS, mealLabel } from "@/lib/food-journal";
 import { AUDIENCE_LABEL, personalSubject, privacyFor } from "@/lib/privacy";
+import { groupSides, withSidesLabel } from "@/lib/meal-sides";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Food Journal" };
@@ -58,6 +59,8 @@ export default async function FoodJournalPage({ searchParams }: PageProps<"/heal
       : Promise.resolve([]),
   ]);
   const byDate = Map.groupBy(entries, (e) => e.date);
+  // Planned meals to log in one tap: each meal with its sides ("Steak with mashed potatoes").
+  const plannedMeals = groupSides(planned, (p) => p.e.id, (p) => p.e.parentEntryId).map(({ main, sides }) => ({ ...main, name: withSidesLabel(main.name ?? main.e.title ?? "Meal", sides.map((x) => x.name ?? x.e.title ?? "")) }));
   const logged = new Set(entries.map((e) => e.mealPlanEntryId).filter(Boolean));
   const step = view === "week" ? 7 : 1;
   const prev = view === "month" ? addMonths(startOfMonth(date), -1) : addDays(date, -step);
@@ -147,7 +150,7 @@ export default async function FoodJournalPage({ searchParams }: PageProps<"/heal
         <div className="grid gap-4 md:grid-cols-2">
           {FOOD_MEALS.map((m) => {
             const list = entries.filter((e) => (e.meal ?? e.slot) === m.key);
-            const plan = planned.filter((p) => p.e.slot === m.key && !logged.has(p.e.id));
+            const plan = plannedMeals.filter((p) => p.e.slot === m.key && !logged.has(p.e.id));
             if (!list.length && !plan.length && !["breakfast", "lunch", "dinner", "snack"].includes(m.key)) return null;
             return (
               <Card key={m.key} className="flex flex-col gap-2">
