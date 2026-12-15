@@ -428,3 +428,25 @@ export const pushSubscriptions = pgTable(
   },
   (t) => [uniqueIndex("push_subscriptions_endpoint_uq").on(t.endpoint), index("push_subscriptions_member_idx").on(t.memberId)],
 );
+
+/**
+ * Push tokens from the iPhone and Android apps (store apps, not the website):
+ * an APNs device token on iOS, a Firebase token on Android.
+ */
+export const nativePushTokens = pgTable(
+  "native_push_tokens",
+  {
+    id: id(),
+    familyId: uuid("family_id")
+      .notNull()
+      .references(() => families.id, { onDelete: "cascade" }),
+    memberId: uuid("member_id")
+      .notNull()
+      .references(() => familyMembers.id, { onDelete: "cascade" }),
+    platform: text("platform").$type<"ios" | "android">().notNull(),
+    token: text("token").notNull(),
+    device: text("device"),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("native_push_tokens_token_uq").on(t.token), index("native_push_tokens_member_idx").on(t.memberId)],
+);

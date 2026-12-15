@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { BellOff, BellRing, Send } from "lucide-react";
-import { removePushSubscription, savePushSubscription, sendTestPush } from "@/app/actions/notifications";
+import { removeNativePushToken, removePushSubscription, saveNativePushToken, savePushSubscription, sendTestPush } from "@/app/actions/notifications";
+import { isNativeApp, markNativePushOff, nativePushOff, nativePushPermission, savedNativeToken, setupNativePush } from "@/lib/native-app";
 import { Button } from "@/components/ui/button";
 
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on";
@@ -20,13 +21,20 @@ const deviceName = () => {
 };
 
 /** Turn push notifications on or off for this phone/computer, and send a test. */
-export function PushSetup({ publicKey }: { publicKey: string | null }) {
+export function PushSetup({ publicKey, appPush = false }: { publicKey: string | null; /** Push to the iPhone/Android apps is set up. */ appPush?: boolean }) {
   const [state, setState] = useState<State>("loading");
+  const [native, setNative] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   useEffect(() => {
     const check = async () => {
+      // Inside the iPhone/Android app: the phone's own notifications.
+      if (isNativeApp()) {
+        setNative(true);
+        const p = await nativePushPermission();
+        return setState(p === "denied" ? "denied" : p === "granted" && !nativePushOff() ? "on" : "off");
+      }
       const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
       const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return setState(ios && !standalone ? "ios-install" : "unsupported");
@@ -38,11 +46,17 @@ export function PushSetup({ publicKey }: { publicKey: string | null }) {
     check().catch(() => setState("unsupported"));
   }, []);
 
-  if (!publicKey) return <p className="text-sm text-muted">Push notifications aren&apos;t set up for this app yet. (The site owner adds the push keys; see the launch guide.)</p>;
+  if (native ? !appPush : !publicKey) return <p className="text-sm text-muted">Push notifications aren&apos;t set up for this app yet. (The site owner adds the push keys; see the launch guide.)</p>;
 
   const turnOn = () =>
     start(async () => {
       setMsg(null);
+      if (native) {
+        const p = await setupNativePush((token, platform) => saveNativePushToken({ token, platform, device: platform === "ios" ? "iPhone app" : "Android app" }), true).catch(() => "prompt" as const);
+        setState(p === "granted" ? "on" : p === "denied" ? "denied" : "off");
+        if (p === "granted") setMsg("Push is on for this phone.");
+        return;
+      }
       try {
         const perm = await Notification.requestPermission();
         if (perm !== "granted") {
@@ -51,7 +65,7 @@ export function PushSetup({ publicKey }: { publicKey: string | null }) {
         }
         const reg = (await navigator.serviceWorker.getRegistration()) ?? (await navigator.serviceWorker.register("/sw.js", { scope: "/" }));
         await navigator.serviceWorker.ready;
-        const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(publicKey) }));
+        const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(publicKey ?? "") }));
         const res = await savePushSubscription(sub.toJSON(), deviceName());
         if (!res.ok) {
           setMsg(res.message ?? "That didn't work. Please try again.");
@@ -67,6 +81,14 @@ export function PushSetup({ publicKey }: { publicKey: string | null }) {
   const turnOff = () =>
     start(async () => {
       setMsg(null);
+      if (native) {
+        const token = savedNativeToken();
+        if (token) await removeNativePushToken(token);
+        markNativePushOff(true);
+        setState("off");
+        setMsg("Push is off for this phone.");
+        return;
+      }
       const reg = await navigator.serviceWorker.getRegistration();
       const sub = await reg?.pushManager.getSubscription();
       if (sub) {

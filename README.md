@@ -97,6 +97,11 @@ The service worker (`public/sw.js`) caches only static app files and shows an of
 connection. Family data, pages and uploaded files are never cached on the device. Icons are generated
 from the brand mark with `node scripts/generate-icons.mjs`.
 
+### App Store and Google Play
+
+Native iPhone and Android apps (Capacitor shells around the live site) live in `ios/` and
+`android/`. See [MOBILE.md](MOBILE.md) for accounts, keys, building and submitting.
+
 ## Deploying (Netlify + Supabase)
 
 **Database (required).** Create a Supabase project, open **Connect**, copy the **Transaction pooler**

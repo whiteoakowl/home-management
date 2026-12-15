@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter } from "next/font/google";
 import "./globals.css";
+import { NativeBridge } from "@/components/native-bridge";
 import { ServiceWorker } from "@/components/pwa/service-worker";
 import { getBrand } from "@/lib/billing";
 
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         {children}
         <ServiceWorker />
+        <NativeBridge />
       </body>
     </html>
   );

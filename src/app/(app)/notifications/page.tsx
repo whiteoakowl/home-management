@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { nativePushConfigured } from "@/lib/native-push";
 import { desc, eq } from "drizzle-orm";
 import { Bell, CheckCheck, Smartphone } from "lucide-react";
 import { db } from "@/db";
@@ -77,7 +78,7 @@ export default async function NotificationsPage() {
       <div className="flex h-fit flex-col gap-6 lg:mt-[92px]">
         <Card id="push" className="scroll-mt-24">
           <CardHeader title="Push notifications" icon={<Smartphone className="size-4" />} />
-          <PushSetup publicKey={vapidPublicKey()} />
+          <PushSetup publicKey={vapidPublicKey()} appPush={nativePushConfigured()} />
           {devices.length > 0 && (
             <p className="mt-3 border-t border-line pt-3 text-xs text-muted">
               On for: {devices.map((d) => d.device ?? "a device").join(", ")}

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Offline</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: -apple-system, system-ui, sans-serif; background: #f6f3ef; color: #2d0f26; text-align: center; padding: 24px; box-sizing: border-box; }
+      @media (prefers-color-scheme: dark) { body { background: #1c0f19; color: #f6f3ef; } }
+      h1 { font-size: 22px; margin: 0 0 8px; }
+      p { margin: 0 0 24px; opacity: 0.8; }
+      button { font: inherit; font-weight: 600; border: 0; border-radius: 12px; padding: 12px 24px; background: #6b2a5c; color: #fff; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You're offline</h1>
+      <p>Check your connection, then try again.</p>
+      <button type="button" onclick="location.replace(window.__appUrl || '/')">Try again</button>
+    </main>
+  </body>
+</html>

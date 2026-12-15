@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { NativePushRefresh } from "@/components/native-bridge";
 import { familyMembersFor } from "@/lib/names";
 import { and, count, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
@@ -64,6 +65,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2">
         Skip to content
       </a>
+      <NativePushRefresh />
       <Sidebar sections={sections} familyName={viewer.family.name} badges={unreadChat ? { "/messages": unreadChat } : undefined} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar

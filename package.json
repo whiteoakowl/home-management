@@ -14,9 +14,18 @@
     "test": "tsx --test tests/*.test.ts",
     "db:setup": "node scripts/db-setup.mjs",
     "db:remove-demo": "node scripts/remove-demo-data.mjs",
-    "test:db": "tsx --tsconfig tests/db/tsconfig.json --test tests/db/*.test.ts"
+    "test:db": "tsx --tsconfig tests/db/tsconfig.json --test tests/db/*.test.ts",
+    "cap": "npx -y -p node@24 node node_modules/@capacitor/cli/bin/capacitor",
+    "mobile:sync": "npm run cap -- sync",
+    "mobile:icons": "node scripts/generate-app-icons.mjs"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/push-notifications": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
     "@netlify/blobs": "^8.2.0",
     "@stripe/react-stripe-js": "^7.1.0",
     "@stripe/stripe-js": "^10.3.0",
@@ -44,6 +53,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
     "@csstools/postcss-cascade-layers": "^6.0.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",

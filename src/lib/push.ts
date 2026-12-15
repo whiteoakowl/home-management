@@ -2,7 +2,9 @@ import "server-only";
 import webpush from "web-push";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { families, notificationPreferences, pushSubscriptions } from "@/db/schema";
+import { families, nativePushTokens, notificationPreferences, pushSubscriptions } from "@/db/schema";
+import { nativePushConfigured, sendNative } from "./native-push";
+import { safeHref } from "./native-push-format";
 
 /**
  * Web push (phones and computers). Needs three environment variables:
@@ -36,7 +38,9 @@ export function isQuietHour(timezone: string, now = new Date()) {
  * subscriptions are removed.
  */
 export async function sendPush(memberIds: string[], kind: string | null, msg: PushMessage, opts: { ignoreQuietHours?: boolean } = {}) {
-  if (!memberIds.length || !setup()) return { sent: 0 };
+  const web = setup();
+  const app = nativePushConfigured();
+  if (!memberIds.length || (!web && !app)) return { sent: 0 };
   try {
     let ids = [...new Set(memberIds)];
     if (kind) {
@@ -48,12 +52,29 @@ export async function sendPush(memberIds: string[], kind: string | null, msg: Pu
       ids = ids.filter((m) => !mute.has(m));
     }
     if (!ids.length) return { sent: 0 };
-    const subs = await db
-      .select({ id: pushSubscriptions.id, endpoint: pushSubscriptions.endpoint, p256dh: pushSubscriptions.p256dh, auth: pushSubscriptions.auth, tz: families.timezone })
-      .from(pushSubscriptions)
-      .innerJoin(families, eq(families.id, pushSubscriptions.familyId))
-      .where(inArray(pushSubscriptions.memberId, ids));
-    const payload = JSON.stringify({ title: msg.title.slice(0, 120), body: msg.body?.slice(0, 300), href: msg.href?.startsWith("/") ? msg.href : "/", tag: msg.tag });
+    const subs = web
+      ? await db
+          .select({ id: pushSubscriptions.id, endpoint: pushSubscriptions.endpoint, p256dh: pushSubscriptions.p256dh, auth: pushSubscriptions.auth, tz: families.timezone })
+          .from(pushSubscriptions)
+          .innerJoin(families, eq(families.id, pushSubscriptions.familyId))
+          .where(inArray(pushSubscriptions.memberId, ids))
+      : [];
+    // The iPhone and Android apps (store apps).
+    let appSent = 0;
+    if (app) {
+      const devices = await db
+        .select({ id: nativePushTokens.id, platform: nativePushTokens.platform, token: nativePushTokens.token, tz: families.timezone })
+        .from(nativePushTokens)
+        .innerJoin(families, eq(families.id, nativePushTokens.familyId))
+        .where(inArray(nativePushTokens.memberId, ids));
+      const res = await sendNative(
+        devices.filter((d) => opts.ignoreQuietHours || !isQuietHour(d.tz)),
+        { title: msg.title, body: msg.body, href: msg.href, tag: msg.tag },
+      );
+      appSent = res.sent;
+      if (res.dead.length) await db.delete(nativePushTokens).where(inArray(nativePushTokens.id, res.dead));
+    }
+    const payload = JSON.stringify({ title: msg.title.slice(0, 120), body: msg.body?.slice(0, 300), href: safeHref(msg.href), tag: msg.tag });
     let sent = 0;
     const dead: string[] = [];
     await Promise.all(
@@ -71,7 +92,7 @@ export async function sendPush(memberIds: string[], kind: string | null, msg: Pu
         }),
     );
     if (dead.length) await db.delete(pushSubscriptions).where(inArray(pushSubscriptions.id, dead));
-    return { sent };
+    return { sent: sent + appSent };
   } catch (e) {
     console.error("Push failed:", e);
     return { sent: 0 };
