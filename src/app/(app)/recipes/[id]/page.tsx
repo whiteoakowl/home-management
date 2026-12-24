@@ -192,7 +192,7 @@ export default async function RecipePage({
             )}
             {avg && <span>★ {avg.toFixed(1)} family rating</span>}
           </div>
-          <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
+          <div className="page-actions flex flex-wrap items-center gap-2 pt-1 print:hidden">
             {(planSpaces.family || planSpaces.mine) && (
               <PlanRecipeButton
                 recipeId={r.id}
@@ -227,7 +227,7 @@ export default async function RecipePage({
             </ButtonLink>
           </div>
           {/* Print, PDF, Edit and Delete stay together on one row, on phones too. */}
-          <div className="flex flex-nowrap items-center gap-1.5 print:hidden">
+          <div className="page-actions flex flex-nowrap items-center gap-1.5 print:hidden">
             <RecipeOutputButton recipeId={r.id} doc={printDoc} servings={servings} mode="print" className={tool}>
               <Printer className="size-4" /> Print
             </RecipeOutputButton>

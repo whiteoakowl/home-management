@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { KeepTogether } from "@/components/ui/keep-together";
+import { TOOL_BUTTON, TOOL_ICON, TOOL_ICON_BUTTON } from "@/components/ui/tool-button";
 import { notFound } from "next/navigation";
 import { Archive, ArchiveRestore, ArrowLeft, Lock, Pencil, Printer, Trash2, Users } from "lucide-react";
 import { archiveList, clearChecked, deleteList } from "@/app/actions/lists";
@@ -18,6 +18,9 @@ import { ListView } from "./list-view";
 const KIND_LABEL = { checklist: "Checklist", bullet: "Bullet list", numbered: "Numbered list", todo: "To-do list", shopping: "Shopping list" };
 
 /** Shared detail page for /lists/[id] and /shopping/[id]. */
+/** Small round icon buttons beside the list's title. */
+const TITLE_ICON = "inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted hover:bg-sunken hover:text-ink";
+
 export async function ListDetail({ viewer, id, backHref, extraActions, aside, printHref }: { viewer: Viewer; id: string; backHref: string; extraActions?: ReactNode; aside?: ReactNode; printHref?: string }) {
   const list = await loadList(viewer, id).catch(() => null);
   if (!list) notFound();
@@ -68,42 +71,43 @@ export async function ListDetail({ viewer, id, backHref, extraActions, aside, pr
         }
         title={list.title}
         description={`${items.length - checked} open · ${checked} done`}
-        actions={
-          canEdit || printHref ? (
+        titleActions={
+          canEdit ? (
             <>
-              {printHref && (
-                <Link href={printHref} className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-ink-soft hover:bg-sunken">
-                  <Printer className="size-4" /> Print
-                </Link>
-              )}
-              {canEdit && (
-              <>
-              {extraActions}
               <ListFormModal
                 members={members}
                 categories={cats}
                 list={{ id: list.id, title: list.title, kind: list.kind, categoryId: list.categoryId, store: list.store, visibility: list.visibility, sharedWith: shared }}
-                triggerContent={
-                  <>
-                    <Pencil className="size-4" /> Edit
-                  </>
-                }
+                triggerClassName={TITLE_ICON}
+                triggerAriaLabel="Edit list"
+                triggerContent={<Pencil className="size-4" aria-hidden />}
               />
-              {checked > 0 && (
-                <ActionButton action={clearChecked} fields={{ id: list.id }} confirm="Remove all checked items?" className="h-9 rounded-lg px-3 text-sm font-medium text-ink-soft hover:bg-sunken">
-                  Clear checked
-                </ActionButton>
-              )}
-              <KeepTogether>
-              <ActionButton action={archiveList} fields={{ id: list.id }} className="h-9 rounded-lg px-3 text-sm font-medium text-ink-soft hover:bg-sunken">
+              <ActionButton action={archiveList} fields={{ id: list.id }} label={list.archivedAt ? "Restore list" : "Archive list"} className={TITLE_ICON}>
                 {list.archivedAt ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
-                {list.archivedAt ? "Restore" : "Archive"}
               </ActionButton>
-              <ActionButton action={deleteList} fields={{ id: list.id }} confirm="Delete this list and all its items?" label="Delete list" className="size-9 rounded-lg text-muted hover:bg-wine-50 hover:text-wine-500">
-                <Trash2 className="size-4" />
-              </ActionButton>
-              </KeepTogether>
-              </>
+            </>
+          ) : undefined
+        }
+        actions={
+          canEdit || printHref ? (
+            <>
+              {printHref && (
+                <Link href={printHref} className={TOOL_BUTTON}>
+                  <Printer className={TOOL_ICON} /> Print
+                </Link>
+              )}
+              {canEdit && (
+                <>
+                  {extraActions}
+                  {checked > 0 && (
+                    <ActionButton action={clearChecked} fields={{ id: list.id }} confirm="Remove all checked items?" className={TOOL_BUTTON}>
+                      Clear checked
+                    </ActionButton>
+                  )}
+                  <ActionButton action={deleteList} fields={{ id: list.id }} confirm="Delete this list and all its items?" label="Delete list" className={TOOL_ICON_BUTTON}>
+                    <Trash2 className="size-4" />
+                  </ActionButton>
+                </>
               )}
             </>
           ) : undefined

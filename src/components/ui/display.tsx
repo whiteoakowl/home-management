@@ -155,12 +155,15 @@ export function PageHeader({
   title,
   description,
   actions,
+  titleActions,
   help,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
+  /** Small icon buttons shown right beside the title (e.g. Edit, Archive). */
+  titleActions?: ReactNode;
   /** Help Center article for this page: shows a "?" next to the title. */
   help?: string;
 }) {
@@ -169,12 +172,13 @@ export function PageHeader({
       <div className="flex flex-col gap-1">
         {eyebrow && <p className="text-sm font-medium text-primary-600">{eyebrow}</p>}
         <div className="flex items-center gap-1">
-          <h1 className="text-[28px] leading-tight font-semibold sm:text-[32px]">{title}</h1>
+          <h1 className="min-w-0 text-[28px] leading-tight font-semibold break-words sm:text-[32px]">{title}</h1>
           {help && <HelpButton slug={help} />}
+          {titleActions && <div className="ml-1 flex shrink-0 items-center gap-0.5 print:hidden">{titleActions}</div>}
         </div>
         {description && <p className="max-w-2xl text-[15px] text-muted">{description}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="page-actions flex flex-wrap gap-x-1.5 gap-y-2 sm:gap-2">{actions}</div>}
     </header>
   );
 }

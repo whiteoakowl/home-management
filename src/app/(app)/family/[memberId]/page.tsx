@@ -83,7 +83,7 @@ export default async function MemberPortalPage({ params }: PageProps<"/family/[m
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="page-actions flex flex-wrap gap-2">
           {(isSelf || viewer.isParent) && <ProfilePhotoButton memberId={member.id} currentUrl={fileUrl(member.avatarFileId)} />}
           {isSelf && !viewer.isParent && (
             <ButtonLink href="/account" variant="secondary" icon={<Settings2 className="size-4" />}>

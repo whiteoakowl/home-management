@@ -54,7 +54,7 @@ export default async function JournalEntryPage({ params }: PageProps<"/journal/[
           </p>
         )}
         {mine && (
-          <div className="flex gap-1">
+          <div className="page-actions flex gap-1">
             <JournalFormModal
               members={members}
               today={todayIn(viewer.family.timezone)}

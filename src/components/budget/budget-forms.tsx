@@ -1,6 +1,8 @@
 "use client";
 
+import { TOOL_BUTTON, TOOL_ICON } from "@/components/ui/tool-button";
 import { useState, type ReactNode } from "react";
+import { Plus } from "lucide-react";
 import { logShoppingExpense, saveBudgetCategory, saveIncomeSource, saveTransaction } from "@/app/actions/budget";
 import { FormModal } from "@/components/forms/action-form";
 import { CheckboxField, DateField, FormRow, MemberSelect, NumberField, RecurrenceField, SelectField, TextAreaField, TextField, type MemberOption } from "@/components/forms/fields";
@@ -125,7 +127,7 @@ export function CategoryModal({ category, triggerContent, triggerAriaLabel, priv
 
 export function ShoppingExpenseModal({ listId, categories, today, defaultCategory, defaultAmount }: { listId: string; categories: Opt[]; today: string; defaultCategory?: string; defaultAmount?: number }) {
   return (
-    <FormModal title="Log this trip as an expense" triggerLabel="Log expense" triggerVariant="ghost" triggerSize="sm" action={logShoppingExpense} size="sm" submitLabel="Log expense">
+    <FormModal title="Log this trip as an expense" triggerLabel="Log expense" triggerContent={<><Plus className={TOOL_ICON} /> Log expense</>} triggerClassName={TOOL_BUTTON} action={logShoppingExpense} size="sm" submitLabel="Log expense">
       <input type="hidden" name="listId" value={listId} />
       <FormRow>
         <NumberField name="amount" label="Receipt total ($)" required min={0} step="0.01" defaultValue={defaultAmount ? (defaultAmount / 100).toFixed(2) : ""} hint={defaultAmount ? "Pre-filled from checked item prices." : undefined} />

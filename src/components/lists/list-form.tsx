@@ -23,6 +23,8 @@ export function ListFormModal({
   onlyShopping,
   trigger,
   triggerContent,
+  triggerClassName,
+  triggerAriaLabel,
   defaultOpen,
   privateSpace,
 }: {
@@ -36,6 +38,8 @@ export function ListFormModal({
   trigger?: (open: () => void) => ReactNode;
   /** Serializable trigger for Server Component callers. */
   triggerContent?: ReactNode;
+  triggerClassName?: string;
+  triggerAriaLabel?: string;
   defaultOpen?: boolean;
 }) {
   const [kind, setKind] = useState(list?.kind ?? (onlyShopping ? "shopping" : "checklist"));
@@ -48,7 +52,8 @@ export function ListFormModal({
       submitLabel={list ? "Save" : "Create list"}
       trigger={trigger}
       triggerContent={triggerContent}
-      triggerClassName="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-ink-soft hover:bg-sunken"
+      triggerAriaLabel={triggerAriaLabel}
+      triggerClassName={triggerClassName ?? "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-ink-soft hover:bg-sunken"}
       defaultOpen={defaultOpen}
     >
       {list && <input type="hidden" name="id" value={list.id} />}

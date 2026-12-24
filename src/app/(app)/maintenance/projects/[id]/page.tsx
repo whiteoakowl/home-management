@@ -137,7 +137,7 @@ export default async function ProjectPage({
           )}
         </div>
         {canEdit && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="page-actions flex flex-wrap items-center gap-2">
             <form action={setProjectStatus} className="flex items-center gap-2">
               <input type="hidden" name="id" value={p.id} />
               <label className="sr-only" htmlFor="status">
