@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { KeepTogether } from "@/components/ui/keep-together";
 import { notFound } from "next/navigation";
-import { Archive, ArchiveRestore, ArrowLeft, Lock, Pencil, Plus, Printer, Trash2, Users } from "lucide-react";
-import { archiveList, clearChecked, deleteList, quickAddItem } from "@/app/actions/lists";
+import { Archive, ArchiveRestore, ArrowLeft, Lock, Pencil, Printer, Trash2, Users } from "lucide-react";
+import { archiveList, clearChecked, deleteList } from "@/app/actions/lists";
 import { ActionButton } from "@/components/forms/inline";
 import { Card } from "@/components/ui/card";
 import { Badge, PageHeader } from "@/components/ui/display";
@@ -93,6 +94,7 @@ export async function ListDetail({ viewer, id, backHref, extraActions, aside, pr
                   Clear checked
                 </ActionButton>
               )}
+              <KeepTogether>
               <ActionButton action={archiveList} fields={{ id: list.id }} className="h-9 rounded-lg px-3 text-sm font-medium text-ink-soft hover:bg-sunken">
                 {list.archivedAt ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
                 {list.archivedAt ? "Restore" : "Archive"}
@@ -100,6 +102,7 @@ export async function ListDetail({ viewer, id, backHref, extraActions, aside, pr
               <ActionButton action={deleteList} fields={{ id: list.id }} confirm="Delete this list and all its items?" label="Delete list" className="size-9 rounded-lg text-muted hover:bg-wine-50 hover:text-wine-500">
                 <Trash2 className="size-4" />
               </ActionButton>
+              </KeepTogether>
               </>
               )}
             </>
@@ -107,18 +110,6 @@ export async function ListDetail({ viewer, id, backHref, extraActions, aside, pr
         }
       />
       {aside}
-      {frequent.length > 0 && (
-        <section aria-label="Buy again" className="-mt-1">
-          <p className="mb-2 text-xs font-semibold tracking-[0.12em] text-muted uppercase">Buy again</p>
-          <div className="flex flex-wrap gap-2">
-            {frequent.map((f) => (
-              <ActionButton key={f.text} action={quickAddItem} fields={{ listId: list.id, text: f.text }} label={`Add ${f.text}`} className="h-9 rounded-full border border-line-strong bg-surface px-3 text-sm hover:border-primary-300 hover:bg-primary-50">
-                <Plus className="size-3.5" aria-hidden /> {f.text}
-              </ActionButton>
-            ))}
-          </div>
-        </section>
-      )}
       <Card className="p-3 sm:p-4">
         <ListView
           listId={list.id}
@@ -130,6 +121,7 @@ export async function ListDetail({ viewer, id, backHref, extraActions, aside, pr
           canCheck={canCheckList(viewer, list)}
           today={todayIn(viewer.family.timezone)}
           personal={list.kind === "shopping" && !list.ownerMemberId ? { isParent: viewer.isParent, viewerId: viewer.member.id, onlyPersonal: !canAdd } : undefined}
+          quickAdd={canAdd ? frequent.map((f) => f.text) : []}
         />
         {items.length === 0 && <p className="px-2 pt-3 text-[15px] text-muted">This list is empty. Add your first item above.</p>}
       </Card>

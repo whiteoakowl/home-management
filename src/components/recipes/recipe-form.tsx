@@ -31,12 +31,14 @@ export function RecipeFormModal({
   defaults,
   defaultOpen,
   triggerContent,
+  triggerClassName,
   privateSpace,
 }: {
   collections: { id: string; name: string }[];
   defaults?: RecipeDefaults;
   defaultOpen?: boolean;
   triggerContent?: ReactNode;
+  triggerClassName?: string;
   /** New recipe goes into My Recipes. */
   privateSpace?: boolean;
 }) {
@@ -49,7 +51,7 @@ export function RecipeFormModal({
       size="lg"
       defaultOpen={defaultOpen}
       triggerContent={triggerContent}
-      triggerClassName="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-ink-soft hover:bg-sunken"
+      triggerClassName={triggerClassName ?? "inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-ink-soft hover:bg-sunken"}
     >
       {defaults && <input type="hidden" name="id" value={defaults.id} />}
       {!defaults && privateSpace && <input type="hidden" name="space" value="mine" />}

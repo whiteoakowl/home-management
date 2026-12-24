@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KeepTogether } from "@/components/ui/keep-together";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
@@ -43,10 +44,12 @@ export default async function PlanPage({ params }: PageProps<"/fitness/plans/[id
           canEdit ? (
             <>
               <WorkoutModal planId={plan.id} />
+              <KeepTogether>
               <PlanModal memberId={row.memberId} plan={plan} triggerLabel="Edit plan" />
               <ActionButton action={deletePlan} fields={{ id }} confirm="Delete this plan and its workouts?" label="Delete plan" className="size-9 rounded-lg text-muted hover:bg-wine-50 hover:text-wine-500">
                 <Trash2 className="size-4" />
               </ActionButton>
+              </KeepTogether>
             </>
           ) : undefined
         }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KeepTogether } from "@/components/ui/keep-together";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Archive, ArchiveRestore, Trash2, Undo2 } from "lucide-react";
@@ -66,6 +67,7 @@ export default async function ChoreDetailPage({ params }: PageProps<"/house/chor
         actions={
           canManage && state !== "active" ? (
             <>
+              <KeepTogether>
               <ActionButton action={restoreChore} fields={{ id }} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary-600 px-3 text-sm font-medium text-white hover:bg-primary-700">
                 <ArchiveRestore className="size-4" /> Restore
               </ActionButton>
@@ -74,10 +76,12 @@ export default async function ChoreDetailPage({ params }: PageProps<"/house/chor
                   <Trash2 className="size-4" /> Delete
                 </ActionButton>
               )}
+              </KeepTogether>
             </>
           ) : canManage ? (
             <>
               <ChoreFormModal kind={kind} members={members} rooms={rooms} categories={cats} defaults={toChoreDefaults(t)} limited={!manager} />
+<KeepTogether>
               <ActionButton
                 action={archiveChore}
                 fields={{ id, redirectTo: back }}
@@ -94,6 +98,7 @@ export default async function ChoreDetailPage({ params }: PageProps<"/house/chor
               >
                 <Trash2 className="size-4" /> Delete
               </ActionButton>
+</KeepTogether>
             </>
           ) : undefined
         }

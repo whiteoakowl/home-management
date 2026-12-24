@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KeepTogether } from "@/components/ui/keep-together";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq } from "drizzle-orm";
@@ -71,12 +72,14 @@ export default async function AnimalPage({ params }: PageProps<"/farm/animals/[i
             actions={
               canEdit ? (
                 <>
+                  <KeepTogether>
                   <AnimalFormModal defaults={{ ...a, imageUrl: photo }} triggerContent={<><Pencil className="size-4" /> Edit</>} />
                   {viewer.can("farm", "edit") && (
                     <ActionButton action={deleteAnimal} fields={{ id }} confirm={`Delete ${a.name} and all records?`} label="Delete" className="size-9 rounded-lg text-muted hover:bg-wine-50 hover:text-wine-500">
                       <Trash2 className="size-4" />
                     </ActionButton>
                   )}
+                  </KeepTogether>
                 </>
               ) : undefined
             }

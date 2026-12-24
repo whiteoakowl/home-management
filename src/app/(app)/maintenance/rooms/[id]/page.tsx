@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KeepTogether } from "@/components/ui/keep-together";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq, isNull } from "drizzle-orm";
@@ -61,8 +62,10 @@ export default async function RoomPage({ params }: PageProps<"/maintenance/rooms
         actions={
           canEdit && (
             <>
-              <RoomModal room={room} />
-              <DeleteButton action={deleteHomeRoom} fields={{ id: room.id }} what={room.name} />
+              <KeepTogether>
+                <RoomModal room={room} />
+                <DeleteButton action={deleteHomeRoom} fields={{ id: room.id }} what={room.name} />
+              </KeepTogether>
             </>
           )
         }

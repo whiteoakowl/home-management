@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KeepTogether } from "@/components/ui/keep-together";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -40,8 +41,10 @@ export default async function RepairPage({ params }: PageProps<"/maintenance/rep
         actions={
           canEdit && (
             <>
-              <RepairModal r={r} rooms={rooms} vendors={vendors} canBudget={viewer.can("budget", "edit")} today={today} />
-              <DeleteButton action={deleteRepair} fields={{ id: r.id }} what={`"${r.title}"`} />
+              <KeepTogether>
+                <RepairModal r={r} rooms={rooms} vendors={vendors} canBudget={viewer.can("budget", "edit")} today={today} />
+                <DeleteButton action={deleteRepair} fields={{ id: r.id }} what={`"${r.title}"`} />
+              </KeepTogether>
             </>
           )
         }

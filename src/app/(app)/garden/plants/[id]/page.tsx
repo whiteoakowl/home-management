@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KeepTogether } from "@/components/ui/keep-together";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq, isNull, or } from "drizzle-orm";
@@ -75,10 +76,12 @@ export default async function PlantPage({ params }: PageProps<"/garden/plants/[i
               canEdit ? (
                 p.familyId ? (
                   <>
+                    <KeepTogether>
                     <PlantFormModal defaults={defaults} triggerContent={<><Pencil className="size-4" /> Edit</>} />
                     <ActionButton action={deletePlant} fields={{ id }} confirm={`Delete ${p.name}?`} label="Delete plant" className="size-11 rounded-lg text-muted hover:bg-wine-50 hover:text-wine-500">
                       <Trash2 className="size-4" />
                     </ActionButton>
+                    </KeepTogether>
                   </>
                 ) : (
                   <PlantFormModal title="Customize this plant" defaults={{ ...defaults, id: undefined }} triggerContent={<><Copy className="size-4" /> Customize a copy</>} />

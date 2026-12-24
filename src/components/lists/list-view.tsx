@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Lock, Pencil, Plus, Repeat, Trash2 } from "lucide-react";
-import { addItem, deleteItem, moveItem, toggleItem, updateItem } from "@/app/actions/lists";
+import { addItem, deleteItem, moveItem, quickAddItem, toggleItem, updateItem } from "@/app/actions/lists";
 import { ActionForm, FormModal } from "@/components/forms/action-form";
 import {
   DateField,
@@ -15,7 +15,7 @@ import {
   TextField,
   type MemberOption,
 } from "@/components/forms/fields";
-import { CheckCircle } from "@/components/forms/inline";
+import { ActionButton, CheckCircle } from "@/components/forms/inline";
 import { VoiceAddButton } from "./voice-add";
 import { Avatar, Badge } from "@/components/ui/display";
 import { sectionFor, SHOPPING_SECTIONS } from "@/lib/shopping-category";
@@ -198,49 +198,77 @@ function Row({
 }
 
 /** Quick-add bar: type & press enter. "More options" reveals typed fields. */
-function AddBar({ listId, kind, members, personal }: { listId: string; kind: ListKind; members: MemberOption[]; personal?: PersonalItems }) {
+function AddBar({ listId, kind, members, personal, quickAdd = [] }: { listId: string; kind: ListKind; members: MemberOption[]; personal?: PersonalItems; quickAdd?: string[] }) {
   const [more, setMore] = useState(false);
   const [isPersonal, setPersonal] = useState(!!personal?.onlyPersonal);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
   return (
-    <ActionForm action={addItem} onSuccess={() => inputRef.current?.focus()} className="gap-3 rounded-2xl border border-line bg-surface p-3">
+    <ActionForm
+      action={addItem}
+      onSuccess={() => {
+        setVoiceStatus(null);
+        inputRef.current?.focus();
+      }} className="gap-3 rounded-2xl bg-sunken/60 p-3 sm:p-4">
       <input type="hidden" name="listId" value={listId} />
-      <div className="flex flex-wrap gap-2">
-        {/* One row that grows: Enter adds, Shift+Enter or pasting adds several lines. */}
-        <textarea
-          ref={inputRef}
-          name="text"
-          rows={1}
-          autoComplete="off"
-          aria-label="New item"
-          placeholder={kind === "shopping" ? "Add an item… (e.g. 2 lb apples)" : "Add an item…"}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
-          }}
-          className="max-h-48 min-h-11 min-w-0 flex-1 basis-40 resize-none rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2.5 text-[15px] [field-sizing:content] focus:border-primary-500 focus:ring-4 focus:ring-primary-100 focus:outline-none"
-        />
-        <VoiceAddButton
-          split={kind === "shopping" || kind === "checklist" || kind === "bullet"}
-          onItems={(items) => {
-            // Add what was heard to the box, one per line, skipping ones already there.
-            const box = inputRef.current;
-            if (!box) return 0;
-            const have = box.value.split("\n").map((x) => x.trim()).filter(Boolean);
-            const lower = new Set(have.map((x) => x.toLowerCase()));
-            const fresh = items.filter((i) => !lower.has(i.toLowerCase()));
-            if (!fresh.length) return 0;
-            box.value = [...have, ...fresh].join("\n");
-            box.focus();
-            return fresh.length;
-          }}
-        />
-        <button type="submit" className="inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-control)] bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">
-          <Plus className="size-4" /> Add
-        </button>
+      {/* Header row: what this is, then Speak and Add side by side. The box sits below. */}
+      <div className="flex items-center justify-between gap-2">
+        <label htmlFor={`add-${listId}`} className="text-sm font-semibold text-ink">
+          Add items
+        </label>
+        <div className="flex items-center gap-2">
+          <VoiceAddButton
+            split={kind === "shopping" || kind === "checklist" || kind === "bullet"}
+            onStatus={setVoiceStatus}
+            onItems={(items) => {
+              // Add what was heard to the box, one per line, skipping ones already there.
+              const box = inputRef.current;
+              if (!box) return 0;
+              const have = box.value.split("\n").map((x) => x.trim()).filter(Boolean);
+              const lower = new Set(have.map((x) => x.toLowerCase()));
+              const fresh = items.filter((i) => !lower.has(i.toLowerCase()));
+              if (!fresh.length) return 0;
+              box.value = [...have, ...fresh].join("\n");
+              box.focus();
+              return fresh.length;
+            }}
+          />
+          <button type="submit" className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] bg-primary-600 px-4 text-sm font-semibold text-white hover:bg-primary-700">
+            <Plus className="size-4" aria-hidden /> Add
+          </button>
+        </div>
       </div>
+      {/* One box that grows: Enter adds, Shift+Enter or pasting adds several lines. */}
+      <textarea
+        ref={inputRef}
+        id={`add-${listId}`}
+        name="text"
+        rows={2}
+        autoComplete="off"
+        placeholder={kind === "shopping" ? "Type or speak items, one per line (e.g. 2 lb apples)" : "Type or speak items, one per line"}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
+          }
+        }}
+        className="max-h-48 min-h-[4.5rem] w-full resize-none rounded-[var(--radius-control)] border border-line-strong bg-surface px-3.5 py-2.5 text-[15px] [field-sizing:content] focus:border-primary-500 focus:ring-4 focus:ring-primary-100 focus:outline-none"
+      />
+      {quickAdd.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5" aria-label="Buy again">
+          <span className="mr-1 text-xs font-semibold tracking-[0.1em] text-muted uppercase">{kind === "shopping" ? "Buy again" : "Add again"}</span>
+          {quickAdd.map((t) => (
+            <ActionButton key={t} action={quickAddItem} fields={{ listId, text: t }} label={`Add ${t}`} className="h-8 rounded-full border border-line-strong bg-surface px-2.5 text-sm hover:border-primary-300 hover:bg-primary-50">
+              <Plus className="size-3.5" aria-hidden /> {t}
+            </ActionButton>
+          ))}
+        </div>
+      )}
+      {voiceStatus && (
+        <p role="status" aria-live="polite" className="-mt-1 rounded-lg bg-sunken px-3 py-2 text-sm text-ink-soft">
+          {voiceStatus}
+        </p>
+      )}
       {personal && (
         <div className={cn("flex flex-col gap-2 rounded-xl border px-3 py-2.5", isPersonal ? "border-olive-400 bg-olive-50" : "border-line")}>
           {personal.onlyPersonal ? (
@@ -272,11 +300,16 @@ function AddBar({ listId, kind, members, personal }: { listId: string; kind: Lis
           )}
         </div>
       )}
-      {kind !== "bullet" && kind !== "numbered" && (
-        <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="inline-flex w-fit items-center gap-1 text-sm font-medium text-muted hover:text-ink">
-          More options <ChevronDown className={cn("size-4 transition-transform", more && "rotate-180")} />
-        </button>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        {kind !== "bullet" && kind !== "numbered" ? (
+          <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} className="inline-flex w-fit items-center gap-1 text-sm font-medium text-muted hover:text-ink">
+            More options <ChevronDown className={cn("size-4 transition-transform", more && "rotate-180")} />
+          </button>
+        ) : (
+          <span />
+        )}
+        <p className="hidden text-xs text-muted sm:block">Enter adds · Shift+Enter for a new line</p>
+      </div>
       {more && (
         <div className="flex flex-col gap-3">
           {kind === "todo" && (
@@ -301,7 +334,6 @@ function AddBar({ listId, kind, members, personal }: { listId: string; kind: Lis
           )}
         </div>
       )}
-      <p className="text-xs text-muted">Enter to add · Shift+Enter or paste several lines to add many at once.</p>
     </ActionForm>
   );
 }
@@ -317,6 +349,7 @@ export function ListView({
   today,
   groupBy,
   personal,
+  quickAdd = [],
 }: {
   listId: string;
   kind: ListKind;
@@ -329,6 +362,8 @@ export function ListView({
   today: string;
   groupBy?: "aisle" | "none";
   personal?: PersonalItems;
+  /** "Buy again": frequent items, one tap each. */
+  quickAdd?: string[];
 }) {
   const open = items.filter((i) => !i.checked);
   const personalOpen = open.filter((i) => i.personalFor);
@@ -346,7 +381,7 @@ export function ListView({
   const priced = kind === "shopping" && items.some((i) => i.priceCents != null);
   return (
     <div className="flex flex-col gap-5">
-      {(canAdd || personal) && <AddBar listId={listId} kind={kind} members={members} personal={personal ? { ...personal, onlyPersonal: !canAdd } : undefined} />}
+      {(canAdd || personal) && <AddBar listId={listId} kind={kind} members={members} personal={personal ? { ...personal, onlyPersonal: !canAdd } : undefined} quickAdd={quickAdd} />}
       {priced && (
         <p className="flex flex-wrap gap-x-4 px-2 text-sm text-muted" aria-live="polite">
           <span>

@@ -7,8 +7,10 @@ import {
   Check,
   ChefHat,
   Clock,
+  Download,
   Heart,
   Pencil,
+  Printer,
   ShoppingBasket,
   StickyNote,
   Thermometer,
@@ -24,7 +26,6 @@ import {
 import { ActionButton } from "@/components/forms/inline";
 import {
   PlanRecipeButton,
-  PrintButton,
   StarRating,
 } from "@/components/recipes/recipe-actions";
 import { RecipeFormModal } from "@/components/recipes/recipe-form";
@@ -44,6 +45,8 @@ import { activeInventory } from "@/lib/kitchen";
 import { dietChecker } from "@/lib/medical";
 import { DietWarnings } from "@/components/medical/diet-warnings";
 import { collectionOptions, getRecipe } from "@/lib/recipes";
+import { recipeDoc } from "@/lib/recipe-print";
+import { RecipeOutputButton } from "@/components/recipes/recipe-output";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Recipe" };
@@ -88,6 +91,9 @@ export default async function RecipePage({
     mine: owner ? own : viewer.member.privateFood,
   };
   const image = fileUrl(r.imageFileId);
+  const printDoc = recipeDoc(data, servings);
+  const tool = "inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[var(--radius-control)] border border-line-strong bg-surface px-3 text-sm font-medium hover:bg-sunken";
+  const toolIcon = "inline-flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line-strong bg-surface hover:bg-sunken";
 
   return (
     <article className="mx-auto flex max-w-5xl flex-col gap-6">
@@ -219,10 +225,19 @@ export default async function RecipePage({
             >
               Cook mode
             </ButtonLink>
-            <PrintButton />
+          </div>
+          {/* Print, PDF, Edit and Delete stay together on one row, on phones too. */}
+          <div className="flex flex-nowrap items-center gap-1.5 print:hidden">
+            <RecipeOutputButton recipeId={r.id} doc={printDoc} servings={servings} mode="print" className={tool}>
+              <Printer className="size-4" /> Print
+            </RecipeOutputButton>
+            <RecipeOutputButton recipeId={r.id} doc={printDoc} servings={servings} mode="pdf" className={toolIcon}>
+              <Download className="size-4" />
+            </RecipeOutputButton>
             {canEdit && (
               <>
                 <RecipeFormModal
+                  triggerClassName={tool}
                   collections={cols}
                   triggerContent={
                     <>
@@ -261,7 +276,7 @@ export default async function RecipePage({
                   fields={{ id: r.id }}
                   confirm={`Delete "${r.name}"?`}
                   label="Delete recipe"
-                  className="size-9 rounded-lg text-muted hover:bg-wine-50 hover:text-wine-500"
+                  className="size-10 shrink-0 rounded-[var(--radius-control)] text-muted hover:bg-wine-50 hover:text-wine-500"
                 >
                   <Trash2 className="size-4" />
                 </ActionButton>

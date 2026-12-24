@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KeepTogether } from "@/components/ui/keep-together";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -158,12 +159,10 @@ export default async function ProjectPage({
                 Move
               </button>
             </form>
-            <ProjectModal p={p} rooms={rooms} members={members} />
-            <DeleteButton
-              action={deleteHomeProject}
-              fields={{ id: p.id }}
-              what={`"${p.title}"`}
-            />
+            <KeepTogether>
+              <ProjectModal p={p} rooms={rooms} members={members} />
+              <DeleteButton action={deleteHomeProject} fields={{ id: p.id }} what={`"${p.title}"`} />
+            </KeepTogether>
           </div>
         )}
       </header>

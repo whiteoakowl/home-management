@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { KeepTogether } from "@/components/ui/keep-together";
 import { notFound } from "next/navigation";
 import { deleteStorageArea, saveStorageArea } from "@/app/actions/kitchen";
 import { FormModal } from "@/components/forms/action-form";
@@ -34,12 +35,14 @@ export default async function StorageAreaPage({ params }: { params: Promise<{ ke
         actions={
           <>
             {manage && (
-              <FormModal title="Rename storage area" triggerLabel="Edit" triggerVariant="secondary" action={saveStorageArea}>
-                <input type="hidden" name="id" value={area.id} />
-                <TextField name="name" label="Name" required defaultValue={area.name} />
-              </FormModal>
+              <KeepTogether>
+                <FormModal title="Rename storage area" triggerLabel="Edit" triggerVariant="secondary" action={saveStorageArea}>
+                  <input type="hidden" name="id" value={area.id} />
+                  <TextField name="name" label="Name" required defaultValue={area.name} />
+                </FormModal>
+                <DeleteButton action={deleteStorageArea} fields={{ id: area.id }} what={`${area.name} (its items move to Other storage)`} />
+              </KeepTogether>
             )}
-            {manage && <DeleteButton action={deleteStorageArea} fields={{ id: area.id }} what={`${area.name} (its items move to Other storage)`} />}
             <StorageAddButton viewer={viewer} location={location} areaId={area?.id} cats={cats} label={`Add to ${title}`} />
           </>
         }

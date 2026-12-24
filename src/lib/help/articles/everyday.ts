@@ -247,7 +247,7 @@ export const EVERYDAY: HelpArticle[] = [
     openIn: { label: "Open Lists", href: "/lists" },
     steps: ["Open **Lists**.", "Select **New list**, give it a **Name** and **Category**.", "In **Who can see this**, choose who can see it.", "Save, then type items in **Add an item…** and press Enter.", "Tick items off as you go. Use the arrows to reorder."],
     sections: [
-      { heading: "Speak to add", body: "Tap the **microphone** next to **Add an item…** and say your items, like \"milk, eggs and bread\". Each one is added separately. It works in browsers that support speech recognition (Chrome, Edge, Safari)." },
+      { heading: "Speak to add", body: "Tap **Speak** (next to **Add**) and say your items, like \"milk, eggs and bread\". They appear in the box, one per line: check them, then tap **Add**. Tap **Stop** any time; whatever was heard is kept. If your phone or browser doesn't support it, tap the box and use the microphone on your keyboard instead." },
       { heading: "Archive", body: "Finished lists can be archived; see them under **Archived**." },
     ],
     related: ["wishlists", "shopping-list"],
@@ -277,7 +277,7 @@ export const EVERYDAY: HelpArticle[] = [
     sections: [
       { heading: "Buy again", body: "Things you've bought before appear under **Buy again** so you can add them back in one tap. Prices you enter are remembered for next time." },
       { heading: "Added automatically", body: "Missing recipe ingredients, meal plan items and low-stock pantry items can be added for you." },
-      { heading: "Speak to add", body: "Tap the **microphone** next to **Add an item…** and say what you need, like \"two loaves of bread and bananas\"." },
+      { heading: "Speak to add", body: "Tap **Speak** (next to **Add**) and say what you need, like \"two loaves of bread, bananas and coffee\". Saying \"and\" or pausing with commas helps split the items. Check the box, then tap **Add**. If it isn't available on your phone, use the microphone on your keyboard instead." },
       { heading: "Wrong section?", body: "Edit the item and choose its **Section**. It stays there from then on." },
       { heading: "Print", body: "Select **Print** at the top of the list. Everything still to buy fits on one page, by section, with checkboxes; long lists use more columns and smaller text." },
     ],
@@ -315,6 +315,7 @@ export const EVERYDAY: HelpArticle[] = [
       { heading: "Cook mode", body: "Open a recipe and select **Cook mode** for big step-by-step text and **Timers**. Use **Fewer servings** / **More servings** to scale ingredients." },
       { heading: "Plan it", body: "On a recipe, select **Plan it** to add it to a meal plan and add missing ingredients to the shopping list." },
       { heading: "Collections & recipe books", body: "Group recipes in **Collections** and **Print recipe book**." },
+      { heading: "Print or download a recipe", body: "On a recipe, tap **Print** or the **download** icon (PDF). Tick what to include (photo, description, times and servings, ingredients, instructions, notes, source), then **Print** or **Download PDF**. Ingredients print in a narrow column beside the instructions, with notes underneath. Your choices are remembered on that device." },
       { heading: "Add many to a collection at once", steps: ["On **Family Recipes**, select **Select**.", "Tick the recipes (or **Select all**).", "Select **Add to collection**, tick one or more collections or type a name for a new one, then **Add to collection**. Use **Remove from these** to take them out again."] },
     ],
     related: ["meal-plan", "shopping-list"],
