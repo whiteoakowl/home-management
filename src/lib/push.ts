@@ -1,4 +1,5 @@
 import "server-only";
+import { safeHref } from "./safe-href";
 import webpush from "web-push";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
@@ -53,7 +54,7 @@ export async function sendPush(memberIds: string[], kind: string | null, msg: Pu
       .from(pushSubscriptions)
       .innerJoin(families, eq(families.id, pushSubscriptions.familyId))
       .where(inArray(pushSubscriptions.memberId, ids));
-    const payload = JSON.stringify({ title: msg.title.slice(0, 120), body: msg.body?.slice(0, 300), href: msg.href?.startsWith("/") ? msg.href : "/", tag: msg.tag });
+    const payload = JSON.stringify({ title: msg.title.slice(0, 120), body: msg.body?.slice(0, 300), href: safeHref(msg.href), tag: msg.tag });
     let sent = 0;
     const dead: string[] = [];
     await Promise.all(

@@ -67,7 +67,7 @@ self.addEventListener("push", (event) => {
       badge: "/icons/favicon-32.png",
       tag: data.tag || undefined,
       renotify: !!data.tag,
-      data: { href: typeof data.href === "string" && data.href.startsWith("/") ? data.href : "/" },
+      data: { href: typeof data.href === "string" && /^\/(?![\/\\])/.test(data.href) ? data.href : "/" },
     }),
   );
 });
